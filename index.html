@@ -31,7 +31,10 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2}
 #topbar{position:absolute;top:max(10px,env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:space-between;padding:0 max(14px,env(safe-area-inset-left));font-size:13px;letter-spacing:.08em;text-shadow:0 2px 4px #000}
 #lvname{color:var(--oro)}
-#bossbar{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 24px);left:50%;transform:translateX(-50%);width:min(520px,60vw);text-align:center}
+#obj{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--borde);border-radius:20px;padding:3px 14px 3px 6px;font-size:13px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#objArrow{width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#ffd040;text-shadow:0 0 8px #ff9000;transform-origin:50% 50%}
+#objArrow::before{content:'';}
+#bossbar{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 48px);left:50%;transform:translateX(-50%);width:min(520px,60vw);text-align:center}
 #bossbar .bname{font-family:'Cinzel Decorative';font-weight:900;color:#ffb3a0;font-size:14px;letter-spacing:.12em;text-shadow:0 0 10px #f00,0 2px 3px #000;margin-bottom:4px}
 #bossbar .bbar{height:12px;border:2px solid var(--borde);background:rgba(0,0,0,.6);border-radius:8px;overflow:hidden}
 #bossbar .bfill{height:100%;width:100%;background:linear-gradient(90deg,#7a0d0d,#e8401c,#ffb347);transition:width .15s}
@@ -108,6 +111,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
 
 <div id="hud" class="hidden">
   <div id="topbar"><div id="lvname"></div><div id="kills"></div></div>
+  <div id="obj"><div id="objArrow">➤</div><div id="objTxt"></div></div>
   <div id="bossbar" class="hidden"><div class="bname"></div><div class="bbar"><div class="bfill"></div></div></div>
   <div id="cross"></div>
   <canvas id="map" width="300" height="300"></canvas>
@@ -232,33 +236,31 @@ const LEVELS = [
     title: 'Capítulo I — Covadonga, año 722',
     story: 'Año 722. Hace once años que el ejército musulmán del califato omeya cruzó el estrecho de Gibraltar. El reino cristiano visigodo cayó en Guadalete y casi toda Hispania está bajo dominio islámico.<br><br>En las montañas de Asturias resiste un puñado de cristianos liderados por <b>Don Pelayo</b>. Se han refugiado en la <b>cueva de Covadonga</b>, consagrada a la Virgen María. El general <b>Alqama</b> sube por el valle con sus tropas para aplastar la última resistencia cristiana.<br><br>Tú eres el campeón de Pelayo. Defiende la Santa Cueva, derrota a Alqama y enciende la chispa de la <b>Reconquista</b>.',
     map: [
-      "############################",
-      "#P....#..........#.........#",
-      "#.....#...e......#.....b...#",
-      "#..O.......####..#.........#",
-      "#.....#....#..#.....e...a..#",
-      "###.###....#h.#..#.........#",
-      "#.........##..##.####.######",
-      "#..e......#....#.....#.....#",
-      "#.........#.e..#..e..#..o..#",
-      "#####.#####....#.....#.....#",
-      "#...#.....#....###.###.....#",
-      "#.s.#..a..#..........e.....#",
-      "#...#.....###.####.........#",
-      "##.####.###....#...######.##",
-      "#.........#.b..#...#.......#",
-      "#..e...h..#....#.S.#...h...#",
-      "#.........#.....e..#.......#",
-      "####.######....#...#.......#",
-      "#..........##.##...#..o....#",
-      "#..........#...#...#.......#",
-      "#..C....C..#.e.#...........#",
-      "#..........#...#...#....s..#",
-      "#.....B....#.......#.......#",
-      "#..C....C..#########.......#",
-      "#..........#.......#...e...#",
-      "#....E.....#...............#",
-      "############################"
+      "##############################",
+      "#P.....#..........#..........#",
+      "#......#..e....e..#...e...a..#",
+      "#..O...............b.........#",
+      "#......#..........#..........#",
+      "###..###...e..h...####..######",
+      "#..........#####.............#",
+      "#..e....a..#...#....e....o...#",
+      "#..........#...#.............#",
+      "#....h.....##.##..a....b.....#",
+      "######..####...######..#######",
+      "#..............e.............#",
+      "#..C...e..C........C..e...C..#",
+      "#....s.............o.........#",
+      "#..C...a..C....S...C..a...C..#",
+      "#........e.............e.....#",
+      "#####..########..########..###",
+      "#............................#",
+      "#..C.....C.....C.....C....C..#",
+      "#..h.......................s.#",
+      "#.......e.....B......e.......#",
+      "#..o.......................h.#",
+      "#..C.....C.....C.....C....C..#",
+      "#.............E..............#",
+      "##############################"
     ]
   },
   {
@@ -846,7 +848,7 @@ function buildLevel(idx) {
     const e = spawnEnemy(type, (x + .5) * CELL, (z + .5) * CELL, diff);
     if (ch === 'B') lv.boss = e;
   });
-  lv.total = lv.enemies.length;
+  lv.total = lv.enemies.length; lv.floor = []; for (let z = 1; z < D - 1; z++) for (let x = 1; x < W - 1; x++) if (grid[z * W + x] === 0) lv.floor.push([x, z]); lv.waveT = 5; lv.streak = 0; lv.lastKill = -9; lv.objFlow = new Float32Array(W * D); lv.objT = 0;
   // Jugador
   player.pos.set((start[0] + .5) * CELL, 0, (start[1] + .5) * CELL); player.vel.set(0, 0, 0);
   // mirar hacia el espacio más abierto
@@ -866,7 +868,7 @@ function spawnEnemy(type, x, z, diff = 1) {
   built.g.scale.setScalar(sc); built.g.position.set(x, T.fly || 0, z); built.g.rotation.y = Math.random() * Math.PI * 2; scene.add(built.g);
   built.g.traverse(o => { o.castShadow = true; });
   const hp = Math.round(T.hp * (T.boss ? 1 : diff));
-  const e = { type, T, g: built.g, mats: built.mats, parts: built.parts, pos: built.g.position, hp, maxHp: hp, state: 'idle', cd: rand(0.5, 1.5), atk: 0, t: Math.random() * 10, flashT: 0, burn: 0, losT: 0, los: false, strafe: Math.random() < 0.5 ? 1 : -1, dead: false, deadT: 0, r: T.r * sc, h: T.h * sc, speed: T.speed * (T.boss ? 1 : Math.min(1.3, diff)), knock: new THREE.Vector3(), phase: 0, mode: 'walk', modeT: 0, dir: new THREE.Vector3() };
+  const e = { type, T, g: built.g, mats: built.mats, parts: built.parts, pos: built.g.position, hp, maxHp: hp, state: 'idle', cd: rand(0.5, 1.5), atk: 0, t: Math.random() * 10, flashT: 0, burn: 0, losT: 0, los: false, strafe: Math.random() < 0.5 ? 1 : -1, dead: false, deadT: 0, r: T.r * sc, h: T.h * sc, speed: T.speed * (T.boss ? 1 : Math.min(1.35, diff) * 1.15), knock: new THREE.Vector3(), phase: 0, mode: 'walk', modeT: 0, dir: new THREE.Vector3() };
   lv.enemies.push(e); return e;
 }
 function spawnItem(kind, x, z) {
@@ -876,6 +878,56 @@ function spawnItem(kind, x, z) {
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: weapon ? 0xffd040 : kind === 'jamon' ? 0xff6050 : 0xffa040, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 }));
   glow.scale.setScalar(weapon ? 2.6 : 1.6); g.add(glow);
   lv.items.push({ kind, g, pos: g.position, t: Math.random() * 6, weapon });
+}
+
+// =================== OLEADAS ===================
+const WAVE_TYPES = [['esqueleto', 'esqueleto', 'murcielago', 'arquero'], ['esqueleto', 'murcielago', 'murcielago', 'arquero', 'brujo'], ['esqueleto', 'murcielago', 'arquero', 'brujo', 'brujo']];
+function spawnWave() {
+  const alive = lv.enemies.filter(e => !e.dead && !e.T.boss && e.state !== 'idle').length, cap = settings.quality === 'baja' ? 9 : 13;
+  lv.waveT = rand(6, 9) - levelIdx * 0.8; if (alive >= cap) return;
+  const n = Math.min(cap - alive, 2 + Math.floor(Math.random() * 2) + levelIdx), types = WAVE_TYPES[levelIdx] || WAVE_TYPES[0];
+  const cand = lv.floor.filter(([x, z]) => { const wx = (x + .5) * CELL, wz = (z + .5) * CELL, d = Math.hypot(wx - player.pos.x, wz - player.pos.z); return d > 16 && d < 40; });
+  let made = 0;
+  for (let k = 0; k < 30 && made < n && cand.length; k++) {
+    const [x, z] = cand[Math.floor(Math.random() * cand.length)], wx = (x + .5) * CELL + rand(-1, 1), wz = (z + .5) * CELL + rand(-1, 1);
+    if (lineOfSight({ x: wx, z: wz }, player.pos)) continue;
+    const e = spawnEnemy(types[Math.floor(Math.random() * types.length)], wx, wz, 1 + levelIdx * 0.25); e.state = 'chase'; lv.total++; made++;
+  }
+  if (made && Math.random() < 0.5) { const e = lv.enemies[lv.enemies.length - 1]; quip(e.T.name, pick(['¡Refuerzos! ¡Por el califa!', '¡Rodeadlo! ¡Que no escape el cristiano!', '¡Allahu akbar! ¡Al ataque!', '¡Llegan más hermanos! ¡Matadlo!'])); }
+}
+function registerKill() {
+  const now = lv.time; lv.streak = now - lv.lastKill < 1.8 ? lv.streak + 1 : 1; lv.lastKill = now;
+  const names = { 2: '¡DOBLE!', 3: '¡TRIPLE!', 4: '¡MASACRE!', 5: '¡CARNICERÍA!', 6: '¡IMPARABLE!' };
+  if (lv.streak >= 2) { toastMsg(`<span style="font-size:1.6em;color:#ff7a3a">${names[Math.min(6, lv.streak)]}</span>`, 1.3); tn(0.3, { type: 'square', f0: 330 + lv.streak * 80, f1: 660 + lv.streak * 120, vol: 0.18, lp: 2500 }); if (lv.streak >= 3) quip('pla', pick(['¡Santiago y cierra, España!', '¡Venid de uno en uno, infieles!', '¡Así se reconquista!', '¡Deus vult! ¡Más, traed más!']), 2, true); }
+}
+
+// =================== OBJETIVO / RUTA ===================
+function objectiveTarget() {
+  if (lv.boss && !lv.bossDead) return { p: lv.boss.pos, txt: 'Derrota a ' + lv.boss.T.boss.split(',')[0].toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()) };
+  if (lv.exit) return { p: lv.exit.pos, txt: 'Llega al estandarte cristiano' };
+  return null;
+}
+function updateObjFlow() {
+  const o = objectiveTarget(); if (!o) return; const { W, D, grid } = lv, dist = lv.objFlow; dist.fill(1e9);
+  const s0 = Math.floor(o.p.z / CELL) * W + Math.floor(o.p.x / CELL), q = new Int32Array(W * D); let h = 0, t = 0; dist[s0] = 0; q[t++] = s0;
+  while (h < t) { const c = q[h++], cx = c % W, cz = (c / W) | 0, d = dist[c] + 1; for (const [dx, dz] of N4) { const nx = cx + dx, nz2 = cz + dz; if (nx < 0 || nz2 < 0 || nx >= W || nz2 >= D) continue; const ni = nz2 * W + nx; if (grid[ni] === 1) continue; if (dist[ni] > d) { dist[ni] = d; q[t++] = ni; } } }
+}
+function objPath(maxSteps = 200) {
+  const { W } = lv, pts = []; let cx = Math.floor(player.pos.x / CELL), cz = Math.floor(player.pos.z / CELL);
+  for (let i = 0; i < maxSteps; i++) { const cur = lv.objFlow[cz * W + cx]; if (!(cur > 0) || cur >= 1e9) break; let bx = cx, bz = cz, best = cur; for (const [dx, dz] of N4) { const v = lv.objFlow[(cz + dz) * W + cx + dx]; if (v < best) { best = v; bx = cx + dx; bz = cz + dz; } } if (bx === cx && bz === cz) break; cx = bx; cz = bz; pts.push([cx, cz]); }
+  return pts;
+}
+function updateObjective(dt) {
+  lv.objT -= dt; if (lv.objT <= 0) { updateObjFlow(); lv.objT = 0.5; }
+  const o = objectiveTarget(), el = $('obj'); if (!o) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const path = objPath(6); let tx = o.p.x, tz = o.p.z;
+  for (let i = path.length - 1; i >= 0; i--) { const wx = (path[i][0] + .5) * CELL, wz = (path[i][1] + .5) * CELL; if (lineOfSight(player.pos, { x: wx, z: wz })) { tx = wx; tz = wz; break; } if (i === 0) { tx = wx; tz = wz; } }
+  if (path.length === 0 || lineOfSight(player.pos, o.p)) { tx = o.p.x; tz = o.p.z; }
+  const ang = Math.atan2(tx - player.pos.x, tz - player.pos.z), rel = ang - (player.yaw + Math.PI);
+  $('objArrow').style.transform = `rotate(${-rel - Math.PI / 2}rad)`;
+  const m = Math.round(Math.hypot(o.p.x - player.pos.x, o.p.z - player.pos.z));
+  const txt = `${o.txt} · ${m} m`; if (el._t !== txt) { el._t = txt; $('objTxt').textContent = txt; }
 }
 
 // =================== FÍSICA / GRID ===================
@@ -1022,18 +1074,18 @@ function hurtEnemy(e, dmg, knock) {
   if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
-  e.dead = true; e.deadT = 0; lv.kills++; SFX.die(e.pos); if (!e.T.boss && Math.random() < 0.7) quip('pla', pick(Math.random() < 0.25 ? (player.w === 1 ? QUIPS.oil : player.w === 2 ? QUIPS.saus : QUIPS.bone) : QUIPS.kill));
+  e.dead = true; e.deadT = 0; lv.kills++; registerKill(); SFX.die(e.pos); if (!e.T.boss && Math.random() < 0.7) quip('pla', pick(Math.random() < 0.25 ? (player.w === 1 ? QUIPS.oil : player.w === 2 ? QUIPS.saus : QUIPS.bone) : QUIPS.kill));
   const y = (e.T.fly ? e.pos.y : 0) + e.h * 0.5, col = [0.5, 0.06, 0.05];
   burst(e.pos.x, y, e.pos.z, e.T.boss ? 120 : 34, { add: false, sp: e.T.boss ? 10 : 6, life: 1.4, s0: e.T.boss ? 0.5 : 0.28, s1: 0.15, col, grav: 14, up: 1.5 });
   if (e.burn > 0) burst(e.pos.x, y, e.pos.z, 20, { add: true, sp: 3, life: 0.6, s0: 0.9, s1: 0.2, col: [4, 1.6, 0.3], lift: 2 });
   if (e.T.boss) {
-    lv.bossDead = true; lv.bossActive = null; bossMusic = false; $('bossbar').classList.add('hidden');
+    lv.bossDead = true; lv.bossActive = null; lv.objT = 0; bossMusic = false; $('bossbar').classList.add('hidden');
     for (let i = 0; i < 6; i++) setTimeout(() => { if (!lv) return; const p = e.pos; explosionFX(p.x + rand(-2, 2), rand(0.5, 3), p.z + rand(-2, 2), 0.8); SFX.boom(p); shake(0.5); }, i * 220);
     toastMsg('¡' + e.T.boss + ' DERROTADO!<br><small>El estandarte cristiano de salida brilla dorado</small>', 4); quip('pla', pick(['¡Santiago y cierra, España! ¡La victoria es nuestra!', '¡Deus vult! ¡Que repiquen las campanas!', '¡Por la Cruz y por la Corona!']), 3.5, true);
     lv.enemies.forEach(o => { if (!o.dead && o.summoned) { o.hp = 0; killEnemy(o); } });
     if (lv.exit) { lv.exit.beam.material.color.set(0xffc040); lv.exit.ring.material.color.set(0xffc040); }
     rumble(1, 1, 600);
-  } else if (Math.random() < 0.28) {
+  } else if (Math.random() < 0.45) {
     const opts = ['jamon']; if (player.has[1]) opts.push('aceite', 'aceite'); if (player.has[2]) opts.push('salch');
     spawnItem(opts[Math.floor(Math.random() * opts.length)], e.pos.x, e.pos.z);
   }
@@ -1061,7 +1113,7 @@ function updateEnemies(dt) {
     if (e.burn > 0) { e.burn -= dt; e.hp -= 13 * dt; if (Math.random() < dt * 30) fire.spawn(e.pos.x + rand(-e.r, e.r), (e.T.fly ? e.pos.y : 0) + rand(0.2, e.h), e.pos.z + rand(-e.r, e.r), 0, rand(1.5, 3), 0, 0.5, 0.7, 0.1, 4, 1.5, 0.3); if (e.hp <= 0) { killEnemy(e); continue; } }
     const toP = toPv.subVectors(player.pos, e.pos); toP.y = 0; const dist = toP.length(); toP.normalize();
     e.losT -= dt; if (e.losT <= 0) { e.los = dist < 40 && lineOfSight(e.pos, player.pos); e.losT = 0.2 + Math.random() * 0.1; }
-    if (e.state === 'idle') { if (e.los && dist < 26) wake(e); animEnemy(e, dt, 0); idleBob(e); continue; }
+    if (e.state === 'idle') { if ((e.los && dist < 32) || dist < 13) wake(e); animEnemy(e, dt, 0); idleBob(e); continue; }
     e.cd -= dt; let moving = 0;
     if (e.T.boss) moving = bossAI(e, dt, dist, toP);
     else if (e.atk > 0) {
@@ -1260,7 +1312,7 @@ function updateHUD(dt) {
     lastHud = key; $('hp').textContent = Math.ceil(player.hp); $('hp').style.color = player.hp > 35 ? '' : '#ff5a4a'; $('face').textContent = face;
     $('wpname').textContent = W2.name; $('ammo').textContent = ammo;
     [...$('wslots').children].forEach((s, i) => { s.className = (player.has[i] ? 'own' : '') + (i === w ? ' on' : ''); });
-    $('kills').textContent = `☠ ${lv.kills}/${lv.total}`;
+    $('kills').textContent = `☠ ${lv.kills}`;
     if (lv.bossActive) $('bossbar').querySelector('.bfill').style.width = Math.max(0, lv.bossActive.hp / lv.bossActive.maxHp * 100) + '%';
   }
   updateQuip(dt); drawMap(dt);
@@ -1283,13 +1335,15 @@ function drawMap(dt) {
   const S = mapC.width, big = mapC.classList.contains('big'), sc = big ? S / Math.max(W, D) : S / 11, ox = big ? (S - W * sc) / 2 : S / 2 - player.pos.x / CELL * sc, oz = big ? (S - D * sc) / 2 : S / 2 - player.pos.z / CELL * sc, g = mapG;
   g.clearRect(0, 0, S, S);
   for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
-    if (!lv.seen[z * W + x]) continue; const v = grid[z * W + x];
-    g.fillStyle = v === 1 ? '#c99a3e' : v === 2 ? '#8a6a2e' : 'rgba(120,90,60,.55)'; g.fillRect(ox + x * sc, oz + z * sc, sc + 0.5, sc + 0.5);
+    const v = grid[z * W + x], sn = lv.seen[z * W + x];
+    if (v === 1) { let edge = false; for (const [dx, dz] of N4) { const nx = x + dx, nz2 = z + dz; if (nx >= 0 && nz2 >= 0 && nx < W && nz2 < D && grid[nz2 * W + nx] !== 1) edge = true; } if (!edge) continue; }
+    g.fillStyle = v === 1 ? (sn ? '#d9a845' : '#6a5028') : v === 2 ? (sn ? '#8a6a2e' : '#4a3a20') : (sn ? 'rgba(150,115,75,.6)' : 'rgba(80,60,40,.45)'); g.fillRect(ox + x * sc, oz + z * sc, sc + 0.5, sc + 0.5);
   }
   const P = (x, z) => [ox + x / CELL * sc, oz + z / CELL * sc], seenAt = (x, z) => lv.seen[Math.floor(z / CELL) * W + Math.floor(x / CELL)];
+  const path = objPath(); if (path.length) { g.strokeStyle = '#ffd040'; g.lineWidth = big ? 3 : 4; g.setLineDash([6, 5]); g.beginPath(); const [sx, sy] = P(player.pos.x, player.pos.z); g.moveTo(sx, sy); for (const [cx, cz] of path) { const [x, y] = P((cx + .5) * CELL, (cz + .5) * CELL); g.lineTo(x, y); } g.stroke(); g.setLineDash([]); }
   for (const it of lv.items) { if (!seenAt(it.pos.x, it.pos.z)) continue; const [x, y] = P(it.pos.x, it.pos.z); g.fillStyle = it.weapon ? '#ffe14a' : it.kind === 'jamon' ? '#5cff7a' : '#ffa040'; g.beginPath(); g.arc(x, y, it.weapon ? 6 : 4, 0, 7); g.fill(); }
-  if (lv.exit && seenAt(lv.exit.pos.x, lv.exit.pos.z)) { const [x, y] = P(lv.exit.pos.x, lv.exit.pos.z); g.fillStyle = (!lv.boss || lv.bossDead) ? '#ffd040' : '#ff4030'; g.fillRect(x - 3, y - 8, 6, 16); g.fillRect(x - 8, y - 4, 16, 5); }
-  for (const e of lv.enemies) { if (e.dead || (!seenAt(e.pos.x, e.pos.z) && e.state === 'idle')) continue; if (!e.los && e.state === 'idle') continue; const [x, y] = P(e.pos.x, e.pos.z); g.fillStyle = e.T.boss ? '#ff2020' : '#ff5a4a'; g.beginPath(); g.arc(x, y, e.T.boss ? 8 : 4.5, 0, 7); g.fill(); }
+  if (lv.exit) { const [x, y] = P(lv.exit.pos.x, lv.exit.pos.z); g.fillStyle = (!lv.boss || lv.bossDead) ? '#ffd040' : '#ff4030'; g.fillRect(x - 3, y - 8, 6, 16); g.fillRect(x - 8, y - 4, 16, 5); }
+  for (const e of lv.enemies) { if (e.dead) continue; if (!e.T.boss && !e.los && e.state === 'idle') continue; const [x, y] = P(e.pos.x, e.pos.z); g.fillStyle = e.T.boss ? '#ff2020' : '#ff5a4a'; g.beginPath(); g.arc(x, y, e.T.boss ? 8 : 4.5, 0, 7); g.fill(); }
   const [px, py] = P(player.pos.x, player.pos.z), a = -player.yaw;
   g.save(); g.translate(px, py); g.rotate(a); g.fillStyle = '#ffffff'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.closePath(); g.stroke(); g.fill(); g.restore();
 }
@@ -1323,6 +1377,8 @@ function update(dt) {
   fireWeapon(dt, firing);
   if (player.atkT > 0) { player.atkT -= dt; if (player.w === 0 && !player.hitDone && player.atkT < 0.22) { player.hitDone = true; meleeHit(); } }
   updateEnemies(dt); updateProjectiles(dt); updateItems(dt);
+  if (!lv.bossDead && lv.time > 3) { lv.waveT -= dt; if (lv.waveT <= 0) spawnWave(); }
+  updateObjective(dt);
   // ---- salida
   if (lv.exit) {
     const ex = lv.exit, open = !lv.boss || lv.bossDead; ex.beam.material.opacity = 0.18 + Math.sin(lv.time * 3) * 0.06; ex.ring.rotation.z += dt;
@@ -1418,7 +1474,7 @@ function levelComplete() {
   if (lv.done) return; lv.done = true; state = 'done'; setPlayingUI(false); SFX.win(); if (AU.sizzle) AU.sizzle.gain.value = 0; if (document.pointerLockElement) document.exitPointerLock();
   const m = Math.floor(lv.time / 60), s = Math.floor(lv.time % 60);
   store.set('nivel', Math.max(store.get('nivel', 0), Math.min(levelIdx + 1, LEVELS.length - 1)));
-  $('doneStats').innerHTML = `${LEVELS[levelIdx].name}<br>Enemigos derrotados: <b>${lv.kills}/${lv.total}</b><br>Tiempo: <b>${m}:${String(s).padStart(2, '0')}</b><br>Salud restante: <b>${Math.ceil(player.hp)}</b>`;
+  $('doneStats').innerHTML = `${LEVELS[levelIdx].name}<br>Enemigos derrotados: <b>${lv.kills}</b><br>Tiempo: <b>${m}:${String(s).padStart(2, '0')}</b><br>Salud restante: <b>${Math.ceil(player.hp)}</b>`;
   show('sDone');
   $('bNext').onclick = () => { if (levelIdx + 1 < LEVELS.length) showStory(levelIdx + 1); else victory(); };
 }
