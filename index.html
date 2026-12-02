@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>La Reconquista del Sabor</title>
-<meta name="description" content="Shooter 3D medieval: recupera el sabor de la Península con un hueso de jamón, aceite de bacon y salchichas explosivas.">
-<meta property="og:title" content="🍖 La Reconquista del Sabor">
-<meta property="og:description" content="Hueso de jamón, aceite de bacon y salchichas explosivas contra las hordas Insípidas. ¡Juega gratis desde el celular!">
-<meta property="og:image" content="https://ahhm0699.github.io/reconquista-del-sabor/portada.jpg">
+<title>La Reconquista</title>
+<meta name="description" content="Shooter 3D medieval: cristianos contra musulmanes de Covadonga a Granada (722-1492). Hueso de jamón, aceite de bacon y salchichas explosivas.">
+<meta property="og:title" content="⚔️ LA RECONQUISTA (722-1492)">
+<meta property="og:description" content="Cristianos contra musulmanes: de Covadonga a Granada con hueso de jamón, aceite de bacon y salchichas explosivas. ¡Juega gratis desde el celular!">
+<meta property="og:image" content="https://ahhm0699.github.io/reconquista/portada.jpg">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#140c07">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -89,6 +89,9 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#0b0603;z-index:60;gap:12px;color:var(--oro)}
 #loading .err{color:#ff8b7a;font-family:monospace;font-size:12px;max-width:90vw;white-space:pre-wrap}
+#quip{position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 92px);transform:translateX(-50%);max-width:min(720px,80vw);text-align:center;font-family:Georgia,serif;font-size:clamp(14px,2vw,19px);font-weight:700;color:#fff;text-shadow:0 2px 4px #000,0 0 10px #000;opacity:0;transition:opacity .25s}
+#quip b{font-family:Cinzel,serif;letter-spacing:.05em}
+#quip.ene b{color:#7fd4ff}#quip.pla b{color:var(--oro)}
 #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--borde);padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:40}
 .hint{font-size:12px;color:#c9a874;margin-top:14px;font-family:Georgia,serif}
 @media (max-height:500px){#bottom{transform:translateX(-50%) scale(.82);transform-origin:bottom center}.logo{font-size:clamp(24px,5.5vw,48px)}.sub{margin:6px auto 10px}button{padding:7px 20px}.btns{gap:6px}}
@@ -105,6 +108,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
   <div id="bossbar" class="hidden"><div class="bname"></div><div class="bbar"><div class="bfill"></div></div></div>
   <div id="cross"></div>
   <div id="msg"></div>
+  <div id="quip"></div>
   <div id="bottom">
     <div class="panel" id="hpPanel"><span class="ic">❤️</span><span id="hp">100</span></div>
     <div class="panel"><span id="face">😠</span></div>
@@ -121,8 +125,8 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
 </div>
 
 <div class="screen" id="sTitle">
-  <h1 class="logo"><small>LA RECONQUISTA</small>DEL SABOR</h1>
-  <p class="sub">Año 1212. El Hechicero Insípido ha dejado la Península sin sabor. Arma: un hueso de jamón, aceite de bacon hirviendo y salchichas explosivas.</p>
+  <h1 class="logo"><small>722 · 1492</small>LA RECONQUISTA</h1>
+  <p class="sub">Ocho siglos de guerra entre los reinos cristianos y los ejércitos musulmanes de al-Ándalus. De la cueva de Covadonga a la Alhambra de Granada, armado con un hueso de jamón, aceite de bacon hirviendo y salchichas explosivas. ¡Santiago y cierra, España!</p>
   <div class="btns">
     <button id="bPlay">⚔️ NUEVA PARTIDA</button>
     <button id="bCont" class="hidden">▶ CONTINUAR</button>
@@ -167,7 +171,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
 
 <div class="screen hidden" id="sDead">
   <h2 class="logo" style="color:#ff6a4a">HAS CAÍDO</h2>
-  <p class="sub" id="deadTxt">Los Insípidos celebran... con agua tibia.</p>
+  <p class="sub" id="deadTxt">Has caído en combate.</p>
   <div class="btns"><button id="bRetry">↻ REINTENTAR</button><button id="bMenu2" class="sec">MENÚ PRINCIPAL</button></div>
 </div>
 
@@ -185,7 +189,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
 
 <div id="rotate" class="hidden"><div class="ph">📱</div><div>Gira el celular en horizontal para jugar</div></div>
 <div id="toast"></div>
-<div id="loading"><div class="logo" style="font-size:28px">🍖</div><div>Calentando el aceite…</div><div class="err" id="loadErr"></div></div>
+<div id="loading"><div class="logo" style="font-size:28px">🍖</div><div>Afilando las armas…</div><div class="err" id="loadErr"></div></div>
 
 <script>
 window.addEventListener('error',e=>{const el=document.getElementById('loadErr');if(el&&document.getElementById('loading').style.display!=='none')el.textContent='Error: '+(e.message||e)});
@@ -220,9 +224,9 @@ const CELL = 4;
 //MAPS_START
 const LEVELS = [
   {
-    name: 'I · COVADONGA', theme: 'cave', boss: 'golem',
-    title: 'Capítulo I — La Cueva de Covadonga',
-    story: 'Año 1212. El malvado <b>Hechicero Insípido</b> ha lanzado la <b>Maldición del Sinsabor</b> sobre la Península: el jamón no sabe a nada, el chorizo es de cartón y el aceite... es agua tibia.<br><br>Sus hordas, <b>los Insípidos</b>, han tomado castillos de norte a sur. Solo queda un guerrero con el último <b>Jamón Bendito de Jabugo</b>: tú, <b>Rodrigo «El Ibérico»</b>.<br><br>Desde la cueva de Covadonga comienza la Reconquista... <i>del Sabor</i>. Abre paso con tu hueso de jamón y derrota al <b>Gólem de Sémola</b> que custodia la salida.',
+    name: 'I · COVADONGA (722)', theme: 'cave', boss: 'golem',
+    title: 'Capítulo I — Covadonga, año 722',
+    story: 'Año 722. Hace once años que el ejército musulmán del califato omeya cruzó el estrecho de Gibraltar. El reino cristiano visigodo cayó en Guadalete y casi toda Hispania está bajo dominio islámico.<br><br>En las montañas de Asturias resiste un puñado de cristianos liderados por <b>Don Pelayo</b>. Se han refugiado en la <b>cueva de Covadonga</b>, consagrada a la Virgen María. El general <b>Alqama</b> sube por el valle con sus tropas para aplastar la última resistencia cristiana.<br><br>Tú eres el campeón de Pelayo. Defiende la Santa Cueva, derrota a Alqama y enciende la chispa de la <b>Reconquista</b>.',
     map: [
       "############################",
       "#P....#..........#.........#",
@@ -254,9 +258,9 @@ const LEVELS = [
     ]
   },
   {
-    name: 'II · LAS NAVAS', theme: 'field', boss: 'caballero',
-    title: 'Capítulo II — El Campo de Las Navas',
-    story: 'Con la cueva liberada, la noticia corre como el olor a chorizo frito. Los reinos se reúnen en <b>Las Navas</b>... pero el campeón del Hechicero, <b>Sir Brócoli el Hervido</b>, ha llenado el campo de Insípidos.<br><br>Dicen que su armadura nunca ha probado la sal y que embiste como un toro de lidia. Si choca contra una pared, quedará aturdido: <b>aprovéchalo</b>.<br><br>Usa las <b>Salchichas Explosivas</b> contra los grupos grandes.',
+    name: 'II · LAS NAVAS DE TOLOSA (1212)', theme: 'field', boss: 'caballero',
+    title: 'Capítulo II — Las Navas de Tolosa, año 1212',
+    story: 'Año 1212. Cinco siglos de guerra. El califa almohade <b>Muhammad al-Nasir</b>, el «Miramamolín», ha cruzado desde África con un ejército inmenso para la yihad contra los reinos cristianos.<br><br>El papa <b>Inocencio III</b> proclama cruzada. Por primera vez se unen <b>Alfonso VIII de Castilla</b>, <b>Pedro II de Aragón</b> y <b>Sancho VII de Navarra</b>, junto a las órdenes de Santiago, Calatrava y el Temple.<br><br>En la llanura de Las Navas, la <b>Guardia Negra</b> del califa protege su tienda encadenada. Rompe sus filas y derrota a su comandante. Cuidado: embiste como un toro, pero si choca contra un muro quedará aturdido.',
     map: [
       "################################",
       "#P.....#.........#.............#",
@@ -286,9 +290,9 @@ const LEVELS = [
     ]
   },
   {
-    name: 'III · FORTALEZA DE SINSABOR', theme: 'castle', boss: 'hechicero',
-    title: 'Capítulo III — La Fortaleza de Sinsabor',
-    story: 'Sir Brócoli ha caído, hervido en su propia armadura. El camino al sur está libre.<br><br>Al fondo del valle se alza la <b>Fortaleza de Sinsabor</b>, donde el <b>Hechicero Insípido</b> guarda el <b>Gran Salero Real</b>. Sus <b>Brujos Tofu</b> lanzan maldiciones moradas y él mismo puede teletransportarse e invocar esqueletos.<br><br>Recupera el Salero y el sabor volverá a la Península. Calienta el aceite, Rodrigo.',
+    name: 'III · GRANADA (1492)', theme: 'castle', boss: 'hechicero',
+    title: 'Capítulo III — Granada, año 1492',
+    story: 'Año 1491. Solo queda un reino musulmán en la Península: el <b>reino nazarí de Granada</b>. Los <b>Reyes Católicos</b>, Isabel de Castilla y Fernando de Aragón, lo tienen sitiado desde el campamento de <b>Santa Fe</b>.<br><br>Boabdil negocia en secreto la rendición, pero el <b>Comandante de la Alhambra</b> jura defender los palacios hasta la muerte y ha encerrado a sus mejores guardias en los patios.<br><br>Esta noche entras en la Alhambra. Derrota al Comandante, abre las puertas y que la cruz ondee sobre la Torre de la Vela.',
     map: [
       "##############################",
       "#P..#........#.......#.......#",
@@ -319,9 +323,9 @@ const LEVELS = [
 //MAPS_END
 
 const THEMES = {
-  cave:   { wall: ['rock', [104, 90, 76], [58, 50, 44], 11], floor: ['rock', [78, 70, 60], [44, 48, 36], 23], ceil: ['rock', [55, 50, 45], [28, 26, 24], 37], fog: 0x0e0a08, fogN: 6, fogF: 46, hemi: [0x9aa6b8, 0x2a1e12, 0.8], wallH: 4.6, sky: false, torchP: 0.22, ambient: 0x2a2018 },
+  cave:   { wall: ['rock', [104, 90, 76], [58, 50, 44], 11], floor: ['rock', [78, 70, 60], [44, 48, 36], 23], ceil: ['rock', [55, 50, 45], [28, 26, 24], 37], fog: 0x0e0a08, fogN: 6, fogF: 46, hemi: [0x9aa6b8, 0x2a1e12, 1.0], wallH: 4.6, sky: false, torchP: 0.22, ambient: 0x2a2018 },
   field:  { wall: ['wood', [128, 90, 54], [72, 48, 28], 41], floor: ['dirt', [104, 86, 54], [62, 74, 38], 53], ceil: null, fog: 0x5a3a48, fogN: 25, fogF: 110, hemi: [0xffc8a0, 0x403020, 0.9], wallH: 3.4, sky: true, torchP: 0.08, ambient: 0x3a2a28 },
-  castle: { wall: ['bricks', [92, 86, 104], [52, 46, 62], 61], floor: ['flag', [86, 80, 90], [44, 40, 48], 71], ceil: ['wood', [70, 46, 32], [34, 22, 16], 83], fog: 0x140b1e, fogN: 8, fogF: 52, hemi: [0xa896d8, 0x201028, 0.5], wallH: 5.6, sky: false, torchP: 0.2, ambient: 0x22182c }
+  castle: { wall: ['bricks', [176, 104, 66], [112, 62, 40], 61], floor: ['flag', [170, 146, 108], [110, 88, 64], 71], ceil: ['wood', [92, 58, 34], [44, 28, 16], 83], fog: 0x1c0f08, fogN: 8, fogF: 55, hemi: [0xffc89a, 0x30180c, 0.55], wallH: 5.6, sky: false, torchP: 0.2, ambient: 0x2c1a10 }
 };
 
 // =================== TEXTURAS PROCEDURALES ===================
@@ -399,11 +403,11 @@ function genTexture(kind, A, B, seed) {
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 const glowTex = canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,220,150,.8)'); gr.addColorStop(1, 'rgba(255,120,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
 const bannerTex = canvasTex(128, 256, (g, w, h) => {
-  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#a3161a'); gr.addColorStop(1, '#5e0b0e'); g.fillStyle = gr;
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f4ecd8'); gr.addColorStop(1, '#d6c8a6'); g.fillStyle = gr;
   g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(w / 2, h - 36); g.lineTo(0, h); g.closePath(); g.fill();
-  g.strokeStyle = '#f2c14e'; g.lineWidth = 8; g.stroke();
-  g.font = '64px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🍖', w / 2, h * 0.42);
-  g.fillStyle = '#f2c14e'; g.font = 'bold 18px serif'; g.fillText('SABOR', w / 2, h * 0.68);
+  g.strokeStyle = '#c9a227'; g.lineWidth = 8; g.stroke();
+  g.fillStyle = '#b3161a'; g.fillRect(w / 2 - 11, 36, 22, 160); g.fillRect(w / 2 - 46, 82, 92, 22);
+  g.beginPath(); g.moveTo(w / 2 - 11, 196); g.lineTo(w / 2, 218); g.lineTo(w / 2 + 11, 196); g.fill();
 });
 
 // =================== RENDER ===================
@@ -449,7 +453,7 @@ const ambient = new THREE.AmbientLight(0x221a12, 1); scene.add(ambient);
 const sun = new THREE.DirectionalLight(0xffa060, 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; scene.add(sun); scene.add(sun.target);
 const torchLights = []; for (let i = 0; i < 7; i++) { const l = new THREE.PointLight(0xff8a3c, 42, 20, 1.8); scene.add(l); torchLights.push(l); }
-const lantern = new THREE.PointLight(0xffdcb0, 4, 14, 1.4); camera.add(lantern); lantern.position.set(0, 0.9, 0.9);
+const lantern = new THREE.PointLight(0xffdcb0, 7, 22, 1.3); camera.add(lantern); lantern.position.set(0, 0.9, 0.9);
 const flash = new THREE.PointLight(0xffaa44, 0, 26, 1.6); scene.add(flash);
 
 // =================== PARTÍCULAS ===================
@@ -610,114 +614,72 @@ function mesh(geo, mat, x = 0, y = 0, z = 0, parent, sx, sy, sz) { const m = new
 function limb(parent, mat, x, y, len, th, geo = G.cyl) { const p = new THREE.Group(); p.position.set(x, y, 0); parent.add(p); mesh(geo, mat, 0, -len / 2, 0, p, th, len, th); return p; }
 
 // =================== ENEMIGOS: MODELOS ===================
-function mkEsqueleto() {
-  const g = new THREE.Group(), bone = M(0xddd3bb, { r: 0.55 }), wood = M(0x6b4423), eye = M(0, { e: 0x7dff3a, ei: 5 });
-  mesh(G.cap, bone, 0, 1.18, 0, g, 0.17, 0.22, 0.12);
-  for (let i = 0; i < 3; i++) { const r = mesh(G.tor, bone, 0, 1.02 + i * 0.13, 0, g, 0.23, 0.23, 0.17); r.rotation.x = Math.PI / 2; }
-  mesh(G.box, bone, 0, 0.82, 0, g, 0.34, 0.12, 0.18);
-  const head = new THREE.Group(); head.position.set(0, 1.7, 0); g.add(head);
-  mesh(G.sph, bone, 0, 0, 0, head, 0.2, 0.21, 0.22); mesh(G.box, bone, 0, -0.15, 0.05, head, 0.19, 0.07, 0.16);
-  mesh(G.sph, eye, -0.075, 0.02, 0.17, head, 0.045); mesh(G.sph, eye, 0.075, 0.02, 0.17, head, 0.045);
-  const armL = limb(g, bone, -0.27, 1.45, 0.66, 0.045), armR = limb(g, bone, 0.27, 1.45, 0.66, 0.045);
-  const legL = limb(g, bone, -0.12, 0.78, 0.78, 0.055), legR = limb(g, bone, 0.12, 0.78, 0.78, 0.055);
-  const sp = new THREE.Group(); sp.position.set(0, -0.64, 0); armR.add(sp);
-  const st = mesh(G.cyl, wood, 0, 0, 0.3, sp, 0.03, 0.7, 0.03); st.rotation.x = Math.PI / 2; mesh(G.sph, wood, 0, 0, 0.68, sp, 0.12, 0.05, 0.15);
-  return { g, mats: [bone, wood], parts: { armL, armR, legL, legR, head } };
-}
-function mkLanzagachas() {
-  const g = new THREE.Group(), robe = M(0xc9b48a, { r: 0.9 }), skin = M(0xe2d6c2, { r: 0.8 }), bowl = M(0x7b5230), mush = M(0xf3e3a0, { e: 0xffd060, ei: 0.6 }), eye = M(0, { e: 0xffe24a, ei: 5 });
-  mesh(G.cone, robe, 0, 0.7, 0, g, 0.48, 1.4, 0.48);
-  mesh(G.sph, robe, 0, 1.38, 0, g, 0.28, 0.3, 0.26);
-  const head = new THREE.Group(); head.position.set(0, 1.72, 0); g.add(head);
-  mesh(G.sph, skin, 0, 0, 0, head, 0.17); const hood = mesh(G.sph, robe, 0, 0.04, -0.03, head, 0.22, 0.23, 0.22);
-  mesh(G.sph, eye, -0.06, 0.01, 0.15, head, 0.035); mesh(G.sph, eye, 0.06, 0.01, 0.15, head, 0.035);
-  const armL = limb(g, robe, -0.3, 1.45, 0.55, 0.07), armR = limb(g, robe, 0.3, 1.45, 0.55, 0.07);
-  const b = new THREE.Group(); b.position.set(0, 1.12, 0.38); g.add(b);
-  mesh(G.sph, bowl, 0, 0, 0, b, 0.2, 0.1, 0.2); mesh(G.sph, mush, 0, 0.06, 0, b, 0.17, 0.06, 0.17);
-  armL.rotation.x = -1.1; armR.rotation.x = -1.1;
-  return { g, mats: [robe, skin, bowl], parts: { armL, armR, head, bowl: b } };
-}
-function mkMurcielago() {
-  const g = new THREE.Group(), body = M(0x7cc04a, { r: 0.6 }), wingM = M(0x2f5e1e, { side: THREE.DoubleSide, r: 0.8 }), eye = M(0, { e: 0xff3a2a, ei: 6 });
-  const inner = new THREE.Group(); g.add(inner);
-  mesh(G.cap, body, 0, 0, 0, inner, 0.16, 0.35, 0.16).rotation.x = Math.PI / 2;
-  for (let i = 0; i < 4; i++) { const leaf = mesh(G.sph, body, rand(-.05, .05), 0.12, -0.25 - i * 0.05, inner, 0.05, 0.16, 0.02); leaf.rotation.x = -0.6 - i * 0.2; }
-  mesh(G.sph, eye, -0.06, 0.06, 0.28, inner, 0.035); mesh(G.sph, eye, 0.06, 0.06, 0.28, inner, 0.035);
-  const wL = new THREE.Group(), wR = new THREE.Group(); inner.add(wL); inner.add(wR);
-  const ml = mesh(G.wing, wingM, 0, 0, 0, wL); ml.rotation.x = -Math.PI / 2; ml.scale.set(0.8, 0.8, 0.8);
-  const mr = mesh(G.wing, wingM, 0, 0, 0, wR); mr.rotation.x = -Math.PI / 2; mr.scale.set(-0.8, 0.8, 0.8);
-  return { g, mats: [body, wingM], parts: { wL, wR, inner } };
-}
-function mkBrujo() {
-  const g = new THREE.Group(), tofu = M(0xf4efdf, { r: 0.95 }), hat = M(0x4b2276, { r: 0.6 }), band = M(0xd9a520, { m: 0.8, r: 0.3 }), eye = M(0, { e: 0xc56bff, ei: 6 }), orb = M(0, { e: 0xb04cff, ei: 6 });
-  const body = new THREE.Group(); g.add(body);
-  const cube = mesh(G.box, tofu, 0, 0.75, 0, body, 0.95, 0.95, 0.95);
-  mesh(G.sph, eye, -0.2, 0.95, 0.48, body, 0.07); mesh(G.sph, eye, 0.2, 0.95, 0.48, body, 0.07);
-  mesh(G.box, M(0x5a3a5a), 0, 0.65, 0.48, body, 0.25, 0.04, 0.02);
-  mesh(G.cone, hat, 0.05, 1.75, 0, body, 0.42, 1.1, 0.42).rotation.z = -0.15;
-  mesh(G.tor, band, 0, 1.3, 0, body, 0.4, 0.4, 0.4).rotation.x = Math.PI / 2;
-  const armR = limb(body, tofu, 0.55, 0.85, 0.45, 0.08); armR.rotation.x = -1.2;
-  const o = mesh(G.sph, orb, 0.6, 1.25, 0.45, body, 0.13);
-  return { g, mats: [tofu, hat], parts: { body, orb: o, armR } };
-}
-function mkGolem() {
-  const g = new THREE.Group(), sem = M(0xd8c79c, { r: 0.95, flat: true }), dark = M(0xa8946a, { r: 1, flat: true }), eye = M(0, { e: 0xff7a1a, ei: 7 });
-  const body = new THREE.Group(); g.add(body);
-  mesh(G.ico, sem, 0, 1.9, 0, body, 1.15, 1.25, 1.0);
-  for (let i = 0; i < 9; i++) mesh(G.ico, i % 2 ? dark : sem, rand(-.8, .8), rand(1.2, 2.7), rand(-.6, .7), body, rand(.25, .45));
-  const head = new THREE.Group(); head.position.set(0, 3.25, 0.15); body.add(head);
-  mesh(G.ico, sem, 0, 0, 0, head, 0.6, 0.52, 0.55);
-  mesh(G.sph, eye, -0.22, 0.05, 0.48, head, 0.1); mesh(G.sph, eye, 0.22, 0.05, 0.48, head, 0.1);
-  const armL = new THREE.Group(), armR = new THREE.Group(); armL.position.set(-1.25, 2.6, 0); armR.position.set(1.25, 2.6, 0); body.add(armL); body.add(armR);
-  for (const [a] of [[armL], [armR]]) { mesh(G.ico, sem, 0, -0.55, 0, a, 0.42, 0.65, 0.42); mesh(G.ico, dark, 0, -1.45, 0.1, a, 0.55); }
-  const legL = limb(g, sem, -0.55, 0.95, 0.95, 0.38, G.ico), legR = limb(g, sem, 0.55, 0.95, 0.95, 0.38, G.ico);
-  return { g, mats: [sem, dark], parts: { armL, armR, legL, legR, head, body } };
-}
-function mkCaballero() {
-  const g = new THREE.Group(), steel = M(0x4a505c, { m: 0.85, r: 0.32 }), dark = M(0x23262c, { m: 0.7, r: 0.45 }), broc = M(0x2f7d2a, { r: 0.85, flat: true }), stalk = M(0x9ccc65, { r: 0.7 });
-  const blade = M(0x9fffa0, { e: 0x3cff5a, ei: 2.5, m: 0.5, r: 0.2 }), eye = M(0, { e: 0xff2a1a, ei: 7 }), cape = M(0x1f5a1c, { side: THREE.DoubleSide, r: 0.9 });
-  const body = new THREE.Group(); g.add(body);
-  mesh(G.box, steel, 0, 1.75, 0, body, 0.95, 0.95, 0.55); mesh(G.box, dark, 0, 1.18, 0, body, 0.8, 0.3, 0.5);
-  mesh(G.sph, steel, -0.6, 2.15, 0, body, 0.32); mesh(G.sph, steel, 0.6, 2.15, 0, body, 0.32);
-  const cp = mesh(G.box, cape, 0, 1.4, -0.32, body, 1.0, 1.6, 0.04);
-  const head = new THREE.Group(); head.position.set(0, 2.35, 0); body.add(head);
-  mesh(G.cyl, stalk, 0, 0.18, 0, head, 0.16, 0.4, 0.16);
-  mesh(G.sph, eye, -0.07, 0.2, 0.15, head, 0.04); mesh(G.sph, eye, 0.07, 0.2, 0.15, head, 0.04);
-  const fl = [[0, .62, 0, .38], [-.3, .5, .05, .26], [.3, .5, .05, .26], [0, .5, -.28, .27], [-.18, .78, -.12, .22], [.2, .78, -.1, .22], [0, .55, .26, .22]];
-  fl.forEach(([x, y, z, s]) => mesh(G.ico, broc, x, y, z, head, s));
-  const armL = limb(body, steel, -0.62, 2.0, 0.85, 0.15), armR = limb(body, steel, 0.62, 2.0, 0.85, 0.15);
-  const sw = new THREE.Group(); sw.position.set(0, -0.85, 0); armR.add(sw);
-  mesh(G.box, dark, 0, 0, 0.05, sw, 0.08, 0.08, 0.3); mesh(G.box, blade, 0, 0, 0.85, sw, 0.07, 0.16, 1.4);
-  const sh = mesh(G.cyl, M(0x8a1a12, { m: 0.3, r: 0.5 }), 0, -0.6, 0.2, armL, 0.45, 0.08, 0.45); sh.rotation.x = Math.PI / 2;
-  const legL = limb(g, dark, -0.25, 1.05, 1.05, 0.17), legR = limb(g, dark, 0.25, 1.05, 1.05, 0.17);
-  return { g, mats: [steel, dark, broc], parts: { armL, armR, legL, legR, head, body } };
-}
-function mkHechicero() {
-  const g = new THREE.Group(), robe = M(0x3a1d5c, { r: 0.75 }), trim = M(0xd9a520, { m: 0.8, r: 0.3 }), skin = M(0xcfc6b8), beard = M(0xf2f2f2, { r: 1 });
-  const orb = M(0, { e: 0xc060ff, ei: 8 }), eye = M(0, { e: 0x9ff0ff, ei: 8 }), wood = M(0x3b2614);
-  const body = new THREE.Group(); g.add(body);
-  mesh(G.cone, robe, 0, 1.25, 0, body, 0.75, 2.5, 0.75); mesh(G.tor, trim, 0, 0.1, 0, body, 0.72, 0.72, 0.5).rotation.x = Math.PI / 2;
-  mesh(G.sph, robe, 0, 2.3, 0, body, 0.45, 0.35, 0.4);
-  const head = new THREE.Group(); head.position.set(0, 2.75, 0); body.add(head);
-  mesh(G.sph, skin, 0, 0, 0, head, 0.26); const b = mesh(G.cone, beard, 0, -0.42, 0.14, head, 0.2, 0.7, 0.14); b.rotation.x = Math.PI;
-  mesh(G.sph, eye, -0.09, 0.04, 0.23, head, 0.045); mesh(G.sph, eye, 0.09, 0.04, 0.23, head, 0.045);
-  const hat = mesh(G.cone, robe, 0, 0.75, -0.05, head, 0.38, 1.3, 0.38); hat.rotation.x = -0.2;
-  mesh(G.tor, trim, 0, 0.2, 0, head, 0.33, 0.33, 0.33).rotation.x = Math.PI / 2;
-  const armR = limb(body, robe, 0.5, 2.3, 0.8, 0.12), armL = limb(body, robe, -0.5, 2.3, 0.8, 0.12);
-  const staff = new THREE.Group(); staff.position.set(0, -0.8, 0.1); armR.add(staff);
-  mesh(G.cyl, wood, 0, 0.4, 0, staff, 0.04, 2.6, 0.04); const o = mesh(G.sph, orb, 0, 1.8, 0, staff, 0.2);
-  armR.rotation.x = -0.3;
-  return { g, mats: [robe, skin, beard], parts: { armL, armR, head, body, orb: o } };
+G.frus = new THREE.CylinderGeometry(0.75, 1, 1, 16); G.tor2 = new THREE.TorusGeometry(1, 0.38, 8, 20);
+G.bow = (() => { const g = new THREE.TorusGeometry(0.45, 0.018, 6, 20, Math.PI * 0.9); g.rotateZ(-Math.PI * 0.45); return g; })();
+function mkHumano(o) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const robe = M(o.robe, { r: 0.85 }), skin = M(o.skin ?? 0x9a6a48, { r: 0.65 }), dark = M(0x2a1e16, { r: 0.85 }), sash = M(o.sash ?? 0xa3241c, { r: 0.8 });
+  const steel = M(0xa9a9a9, { m: 0.85, r: 0.32 }), wood = M(0x5a3a1e, { r: 0.8 }), white = M(o.turban ?? 0xf1ece0, { r: 0.9 }), leather = M(0x8a5a2b, { r: 0.7 });
+  const legL = limb(g, dark, -0.12, 0.9, 0.9, 0.085), legR = limb(g, dark, 0.12, 0.9, 0.9, 0.085);
+  mesh(G.frus, robe, 0, 1.05, 0, body, 0.28, 0.85, 0.22);
+  mesh(G.cap, robe, 0, 1.45, 0, body, 0.2, 0.14, 0.15);
+  mesh(G.cyl, sash, 0, 1.2, 0, body, 0.235, 0.09, 0.19);
+  if (o.armor) { mesh(G.cap, steel, 0, 1.46, 0, body, 0.215, 0.13, 0.165); mesh(G.sph, steel, -0.25, 1.62, 0, body, 0.11); mesh(G.sph, steel, 0.25, 1.62, 0, body, 0.11); }
+  if (o.cape) { const c = mesh(G.box, M(o.cape, { r: 0.9, side: THREE.DoubleSide }), 0, 1.12, -0.2, body, 0.5, 1.0, 0.03); c.rotation.x = 0.08; }
+  const head = new THREE.Group(); head.position.set(0, 1.82, 0); body.add(head);
+  mesh(G.sph, skin, 0, 0, 0, head, 0.13, 0.15, 0.14);
+  mesh(G.sph, dark, 0, -0.08, 0.05, head, 0.11, 0.09, 0.1);
+  mesh(G.sph, dark, -0.045, 0.02, 0.125, head, 0.018); mesh(G.sph, dark, 0.045, 0.02, 0.125, head, 0.018);
+  if (o.head === 'turbante') { mesh(G.sph, white, 0, 0.09, -0.01, head, 0.155, 0.12, 0.155); const t = mesh(G.tor2, white, 0, 0.07, 0, head, 0.13, 0.13, 0.13); t.rotation.x = Math.PI / 2; if (o.gem) mesh(G.sph, M(0xd9a520, { m: 0.9, r: 0.2, e: 0x553300 }), 0, 0.1, 0.15, head, 0.03); }
+  else if (o.head === 'casco') { mesh(G.cone, steel, 0, 0.17, 0, head, 0.155, 0.26, 0.155); mesh(G.cyl, steel, 0, 0.05, 0, head, 0.15, 0.04, 0.15); }
+  else if (o.head === 'yelmo') { mesh(G.cone, steel, 0, 0.2, 0, head, 0.165, 0.32, 0.165); mesh(G.cyl, steel, 0, 0.05, 0, head, 0.16, 0.05, 0.16); mesh(G.box, steel, 0, -0.01, 0.145, head, 0.025, 0.13, 0.03); mesh(G.sph, M(0x7a1010), 0, 0.38, 0, head, 0.04, 0.07, 0.04); }
+  else if (o.head === 'velo') { mesh(G.sph, robe, 0, 0.08, 0, head, 0.15, 0.11, 0.15); mesh(G.sph, robe, 0, -0.06, 0.015, head, 0.14, 0.1, 0.14); }
+  else mesh(G.sph, M(0x3a2a1a), 0, 0.07, 0, head, 0.145, 0.11, 0.145);
+  const armL = limb(body, robe, -0.27, 1.6, 0.6, 0.06), armR = limb(body, robe, 0.27, 1.6, 0.6, 0.06);
+  mesh(G.sph, skin, 0, -0.62, 0, armL, 0.05); mesh(G.sph, skin, 0, -0.62, 0, armR, 0.05);
+  const hand = new THREE.Group(); hand.position.set(0, -0.62, 0); hand.rotation.x = -0.35; armR.add(hand);
+  if (o.wpn === 'cimitarra') {
+    mesh(G.box, wood, 0, 0, 0.02, hand, 0.03, 0.03, 0.13); mesh(G.box, M(0xd9a520, { m: 0.9, r: 0.3 }), 0, 0, 0.09, hand, 0.13, 0.025, 0.025);
+    for (let i = 0; i < 3; i++) { const b = mesh(G.box, steel, 0, i * i * 0.025, 0.21 + i * 0.21, hand, 0.012, 0.065, 0.23); b.rotation.x = -i * 0.17; }
+  } else if (o.wpn === 'lanza') { const l = mesh(G.cyl, wood, 0, 0, 0.45, hand, 0.022, 2.0, 0.022); l.rotation.x = Math.PI / 2; const t = mesh(G.cone, steel, 0, 0, 1.52, hand, 0.05, 0.22, 0.05); t.rotation.x = Math.PI / 2; }
+  else if (o.wpn === 'maza') { const l = mesh(G.cyl, wood, 0, 0, 0.3, hand, 0.03, 0.62, 0.03); l.rotation.x = Math.PI / 2; mesh(G.ico, steel, 0, 0, 0.65, hand, 0.14); }
+  else if (o.wpn === 'olla') { mesh(G.sph, M(0x9a5a34, { r: 0.9 }), 0, 0.05, 0.08, hand, 0.13, 0.15, 0.13); const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff7a20, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); f.position.set(0, 0.22, 0.08); f.scale.setScalar(0.35); hand.add(f); }
+  else if (o.wpn === 'arco') { const b = new THREE.Group(); b.position.set(-0.05, 1.5, 0.05); body.add(b); const bw = mesh(G.bow, wood, 0, 0, 0, b); bw.rotation.y = -Math.PI / 2; mesh(G.cyl, M(0xdddddd), 0, 0, 0.07, b, 0.004, 0.86, 0.004); }
+  if (o.shield) { mesh(G.sph, leather, 0, -0.38, 0.13, armL, 0.3, 0.37, 0.05); mesh(G.sph, M(0xd9a520, { m: 0.9, r: 0.3 }), 0, -0.38, 0.17, armL, 0.06, 0.06, 0.03); }
+  return { g, mats: [robe, skin, dark], parts: { legL, legR, armL, armR, head, body } };
 }
 const ETYPES = {
-  esqueleto:  { mk: mkEsqueleto, hp: 60, speed: 3.3, r: 0.42, h: 1.95, dmg: 12, range: 2.0, cd: 1.0, melee: true, wind: 0.32 },
-  arquero:    { mk: mkLanzagachas, hp: 45, speed: 2.5, r: 0.45, h: 1.9, dmg: 10, range: 18, cd: 2.1, proj: 'gacha', keep: 7, wind: 0.45 },
-  murcielago: { mk: mkMurcielago, hp: 22, speed: 6.2, r: 0.35, h: 0.6, dmg: 7, range: 1.6, cd: 0.8, melee: true, fly: 1.7, wind: 0.15 },
-  brujo:      { mk: mkBrujo, hp: 95, speed: 2.1, r: 0.55, h: 1.6, dmg: 15, range: 20, cd: 2.5, proj: 'orbe', keep: 9, wind: 0.6 },
-  golem:      { mk: mkGolem, hp: 900, speed: 2.3, r: 1.3, h: 3.8, dmg: 22, range: 4.6, cd: 2.0, boss: 'EL GÓLEM DE SÉMOLA' },
-  caballero:  { mk: mkCaballero, hp: 1300, speed: 3.4, r: 0.85, h: 3.2, dmg: 25, range: 2.8, cd: 1.6, boss: 'SIR BRÓCOLI EL HERVIDO', scale: 1.25 },
-  hechicero:  { mk: mkHechicero, hp: 1800, speed: 2.2, r: 0.8, h: 3.6, dmg: 14, range: 30, cd: 2.2, boss: 'EL HECHICERO INSÍPIDO', fly: 0.5, scale: 1.2 }
+  esqueleto:  { name: 'Soldado', mk: () => mkHumano({ robe: 0xe6dcc4, sash: 0xa3241c, head: 'turbante', wpn: 'cimitarra', shield: true }), hp: 60, speed: 3.3, r: 0.42, h: 1.95, dmg: 12, range: 2.0, cd: 1.0, melee: true, wind: 0.32 },
+  arquero:    { name: 'Arquero', mk: () => mkHumano({ robe: 0x7a5a38, sash: 0x2f5a3a, head: 'casco', wpn: 'arco' }), hp: 45, speed: 2.6, r: 0.42, h: 1.95, dmg: 9, range: 22, cd: 1.9, proj: true, keep: 8, wind: 0.5 },
+  murcielago: { name: 'Lancero', mk: () => mkHumano({ robe: 0x28324e, sash: 0x14141c, head: 'velo', wpn: 'lanza' }), hp: 38, speed: 5.6, r: 0.4, h: 1.95, dmg: 9, range: 2.6, cd: 0.9, melee: true, wind: 0.22 },
+  brujo:      { name: 'Naffatún', mk: () => mkHumano({ robe: 0x5a2c1c, sash: 0xd08a20, head: 'gorro', wpn: 'olla' }), hp: 80, speed: 2.2, r: 0.45, h: 1.95, dmg: 18, range: 18, cd: 2.6, proj: true, keep: 9, wind: 0.6 },
+  golem:      { mk: () => mkHumano({ robe: 0xf0ece0, sash: 0x1e5a2c, head: 'yelmo', wpn: 'maza', armor: true, shield: true, cape: 0x1e5a2c }), hp: 900, speed: 2.4, r: 0.6, h: 1.95, dmg: 22, range: 3.8, cd: 2.0, boss: 'ALQAMA, GENERAL OMEYA', scale: 1.7 },
+  caballero:  { mk: () => mkHumano({ robe: 0x151515, sash: 0x6a0f0f, head: 'casco', wpn: 'cimitarra', armor: true, shield: true, cape: 0x101010, skin: 0x5a3a26 }), hp: 1300, speed: 3.4, r: 0.55, h: 1.95, dmg: 25, range: 2.8, cd: 1.6, boss: 'COMANDANTE DE LA GUARDIA NEGRA', scale: 1.55 },
+  hechicero:  { mk: () => mkHumano({ robe: 0x7a1020, sash: 0xd9a520, head: 'turbante', gem: true, wpn: 'cimitarra', armor: true, cape: 0x4a0a14 }), hp: 1800, speed: 2.6, r: 0.55, h: 1.95, dmg: 14, range: 30, cd: 2.2, boss: 'COMANDANTE DE LA ALHAMBRA', scale: 1.5 }
 };
+
+// =================== FRASES DE BATALLA ===================
+const QUIPS = {
+  kill: ['¡Santiago y cierra, España!', '¡Uno menos!', '¡Deus vult!', '¿Esa es toda tu fuerza, moro?', '¡Vuelve a tu califa llorando!', '¡Cobarde, ni la espada sabías sujetar!', '¡Por la Cruz!', '¡A la saca!', '¡Siguiente!', '¡Que Dios te perdone, yo no!', '¡Por Castilla!', '¡Ni el Miramamolín te salva!'],
+  oil: ['¡Aceite hirviendo, recién sacado del caldero!', '¡A remojo, infiel!', '¡Chisporrotea, chisporrotea!'],
+  saus: ['¡Salchicha va!', '¡Cuidado, que revienta!', '¡Ración de metralla!'],
+  bone: ['¡Hueso a la mollera!', '¡Toma huesazo!', '¡Garrotazo!'],
+  hurt: ['¡Perro infiel!', '¡Aguanta, caballero!', '¡Ay! ¡Eso dolió!', '¡Por mis barbas, me han dado!'],
+  enemy: ['¡Ahí está el cristiano!', '¡Allahu akbar!', '¡Muerte al infiel!', '¡Perro cristiano, no pasarás!', '¡Por el califa!', '¡Cortadle el paso!', '¡Tu Dios no te salvará hoy!', '¡Volved a vuestras montañas, cristianos!'],
+  taunt: ['¡Cae ya, perro cristiano!', '¡Sangras como un cordero!', '¡Ríndete, infiel!', '¡Corre, corre, cristiano!']
+};
+const BOSSQ = {
+  golem: '¡Rendíos, Pelayo! ¡Esta cueva será la tumba de los cristianos!',
+  caballero: '¡Nadie cruza las cadenas del califa! ¡Alá está con nosotros!',
+  hechicero: '¡Granada no caerá mientras yo respire, perro cristiano!'
+};
+let quipT = 0, quipCD = 0;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function quip(who, text, t = 2.2, force = false) {
+  if (!force && quipCD > 0) return; const el = $('quip'); if (!el) return;
+  el.className = who === 'pla' ? 'pla' : 'ene'; el.innerHTML = `<b>${who === 'pla' ? 'Tú' : who}:</b> «${text}»`; el.style.opacity = 1; quipT = t; quipCD = force ? 0.5 : 2.5;
+}
+function updateQuip(dt) { if (quipCD > 0) quipCD -= dt; if (quipT > 0) { quipT -= dt; if (quipT <= 0) $('quip').style.opacity = 0; } }
 
 // =================== MODELOS DE ARMAS / ITEMS ===================
 function mkHueso(sc = 1) {
@@ -755,7 +717,7 @@ function mkLanzador() {
   for (let i = 0; i < 3; i++) { const c = mkSalchicha(0.45); c.position.set(0.05 + i * 0.012, -0.06 - i * 0.04, 0.02 + i * 0.02); c.rotation.z = 0.4; g.add(c); }
   g.userData.ammo = s; return g;
 }
-function mkJamonItem() { const g = new THREE.Group(); const h = mkHueso(4.2); h.rotation.z = 0.5; g.add(h); return g; }
+function mkJamonItem() { const g = new THREE.Group(); mesh(G.cyl, M(0xd9c7a0, { r: 0.6 }), 0, 0, 0, g, 0.22, 0.4, 0.22); mesh(G.sph, M(0x8a5a30), 0, 0.25, 0, g, 0.12, 0.06, 0.12); const c = M(0xc0141c, { e: 0x800000, ei: 0.5 }); mesh(G.box, c, 0, 0, 0.225, g, 0.06, 0.22, 0.01); mesh(G.box, c, 0, 0.03, 0.225, g, 0.18, 0.06, 0.01); return g; }
 function mkAceiteItem() { const g = mkAceitera(4.5); return g; }
 function mkSalchItem() { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const s = mkSalchicha(3.2, true); s.position.set((i - 1) * 0.2, 0, 0); s.rotation.z = (i - 1) * 0.3; g.add(s); } return g; }
 
@@ -854,7 +816,7 @@ function buildLevel(idx) {
         mesh(G.cyl, ironM, px - dx * 0.2, y + 0.03, pz - dz * 0.2, group, 0.11, 0.15, 0.11);
         addFlame(group, px - dx * 0.2, y + 0.25, pz - dz * 0.2, 1);
         lv.torches.push(new THREE.Vector3(px - dx * 0.5, y + 0.3, pz - dz * 0.5));
-      } else if (roll > 0.94 && L.theme !== 'cave') {
+      } else if (roll > 0.94 && L.theme === 'field') {
         const b = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.6), banM); b.position.set(px - dx * 0.02, H - 1.9, pz - dz * 0.02); b.lookAt(px - dx * 5, H - 1.9, pz - dz * 5); group.add(b);
       }
     }
@@ -1040,28 +1002,28 @@ function meleeHit() {
     if (d - e.r > 2.4) continue; tmpV.normalize(); if (tmpV.dot(fwd) < 0.45 && d > e.r + 0.4) continue;
     hurtEnemy(e, 48, tmpV.multiplyScalar(5)); hit = true;
     const hp = e.pos.clone(); hp.y = (e.T.fly ? e.pos.y : 0) + e.h * 0.6;
-    burst(hp.x, hp.y, hp.z, 14, { add: false, sp: 4, life: 0.6, s0: 0.25, s1: 0.1, col: e.T.boss ? [0.6, 0.55, 0.4] : [0.85, 0.82, 0.7], grav: 12 });
+    burst(hp.x, hp.y, hp.z, 14, { add: false, sp: 4, life: 0.6, s0: 0.25, s1: 0.1, col: [0.55, 0.06, 0.05], grav: 12 });
   }
   if (hit) { SFX.thud(); shake(0.15); rumble(0.4, 0.6, 90); crossHit(); }
 }
 
 // =================== ENEMIGOS: LÓGICA ===================
-function wake(e) { if (e.state !== 'idle') return; e.state = 'chase'; if (e.T.boss) { bossStart(e); } else if (Math.random() < 0.6) SFX.alert(e.pos); }
-function bossStart(e) { lv.bossActive = e; $('bossbar').classList.remove('hidden'); $('bossbar').querySelector('.bname').textContent = e.T.boss; SFX.roar(); bossMusic = true; shake(0.4); toastMsg('⚔️ ' + e.T.boss + ' ⚔️', 2.5); }
+function wake(e) { if (e.state !== 'idle') return; e.state = 'chase'; if (e.T.boss) { bossStart(e); } else { if (Math.random() < 0.6) SFX.alert(e.pos); if (Math.random() < 0.35) quip(e.T.name, pick(QUIPS.enemy)); } }
+function bossStart(e) { lv.bossActive = e; $('bossbar').classList.remove('hidden'); $('bossbar').querySelector('.bname').textContent = e.T.boss; SFX.roar(); bossMusic = true; shake(0.4); toastMsg('⚔️ ' + e.T.boss + ' ⚔️', 2.5); quip(e.T.boss.split(',')[0], BOSSQ[e.type], 3.5, true); }
 function hurtEnemy(e, dmg, knock) {
   if (e.dead) return; e.hp -= dmg; e.flashT = 0.12; if (knock && !e.T.boss) e.knock.add(knock); wake(e);
   if (Math.random() < 0.5) SFX.enemyHit(e.pos);
   if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
-  e.dead = true; e.deadT = 0; lv.kills++; SFX.die(e.pos);
-  const y = (e.T.fly ? e.pos.y : 0) + e.h * 0.5, col = e.type === 'murcielago' ? [0.4, 0.75, 0.25] : e.type === 'brujo' ? [0.95, 0.93, 0.85] : e.type === 'arquero' ? [0.9, 0.82, 0.5] : [0.85, 0.82, 0.72];
+  e.dead = true; e.deadT = 0; lv.kills++; SFX.die(e.pos); if (!e.T.boss && Math.random() < 0.3) quip('pla', pick(Math.random() < 0.35 ? (player.w === 1 ? QUIPS.oil : player.w === 2 ? QUIPS.saus : QUIPS.bone) : QUIPS.kill));
+  const y = (e.T.fly ? e.pos.y : 0) + e.h * 0.5, col = [0.5, 0.06, 0.05];
   burst(e.pos.x, y, e.pos.z, e.T.boss ? 120 : 34, { add: false, sp: e.T.boss ? 10 : 6, life: 1.4, s0: e.T.boss ? 0.5 : 0.28, s1: 0.15, col, grav: 14, up: 1.5 });
   if (e.burn > 0) burst(e.pos.x, y, e.pos.z, 20, { add: true, sp: 3, life: 0.6, s0: 0.9, s1: 0.2, col: [4, 1.6, 0.3], lift: 2 });
   if (e.T.boss) {
     lv.bossDead = true; lv.bossActive = null; bossMusic = false; $('bossbar').classList.add('hidden');
     for (let i = 0; i < 6; i++) setTimeout(() => { if (!lv) return; const p = e.pos; explosionFX(p.x + rand(-2, 2), rand(0.5, 3), p.z + rand(-2, 2), 0.8); SFX.boom(p); shake(0.5); }, i * 220);
-    toastMsg('¡' + e.T.boss + ' DERROTADO!<br><small>El estandarte de salida brilla dorado</small>', 4);
+    toastMsg('¡' + e.T.boss + ' DERROTADO!<br><small>El estandarte cristiano de salida brilla dorado</small>', 4); quip('pla', pick(['¡Santiago y cierra, España! ¡La victoria es nuestra!', '¡Deus vult! ¡Que repiquen las campanas!', '¡Por la Cruz y por la Corona!']), 3.5, true);
     lv.enemies.forEach(o => { if (!o.dead && o.summoned) { o.hp = 0; killEnemy(o); } });
     if (lv.exit) { lv.exit.beam.material.color.set(0xffc040); lv.exit.ring.material.color.set(0xffc040); }
     rumble(1, 1, 600);
@@ -1070,17 +1032,17 @@ function killEnemy(e) {
     spawnItem(opts[Math.floor(Math.random() * opts.length)], e.pos.x, e.pos.z);
   }
 }
+const PM = { wood: M(0x6b4a2a), iron: M(0x8a8a8a, { m: 0.8, r: 0.35 }), feather: M(0xeeeeee, { side: THREE.DoubleSide }), clay: M(0x9a5a34, { r: 0.9 }) }, UPV = new THREE.Vector3(0, 1, 0);
 function enemyShoot(e, kind, dir, speed, opts = {}) {
-  const col = { gacha: 0xffd970, orbe: 0xb850ff, brocoli: 0x5cff4a, roca: 0x9a8a6a }[kind];
-  const sz = kind === 'roca' ? 0.55 : kind === 'brocoli' ? 0.28 : 0.22;
-  const m = new THREE.Mesh(G.sph, new THREE.MeshStandardMaterial({ color: col, emissive: kind === 'roca' ? 0x000000 : col, emissiveIntensity: kind === 'roca' ? 0 : 1.6, roughness: 0.6, flatShading: kind === 'roca' }));
-  if (kind === 'roca') m.geometry = G.ico;
-  m.scale.setScalar(sz);
-  const o = e.pos.clone(); o.y = (e.T.fly ? e.pos.y : 0) + (opts.y ?? e.h * 0.7); o.addScaledVector(dir, e.r + 0.3); m.position.copy(o); scene.add(m);
-  const v = dir.clone().multiplyScalar(speed); if (opts.vy) v.y = opts.vy;
-  lv.projs.push({ kind, m, p: m.position, v, life: 5, r: sz, friendly: false, dmg: opts.dmg ?? e.T.dmg, homing: opts.homing || 0, grav: opts.grav || 0, col });
-  SFX.shoot(e.pos);
+  const m = new THREE.Group();
+  if (kind === 'nafta') { mesh(G.sph, PM.clay, 0, 0, 0, m, 0.18, 0.2, 0.18); const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff7a20, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); f.position.y = 0.22; f.scale.setScalar(0.6); m.add(f); }
+  else { const L = kind === 'flecha' ? 0.8 : 1.8, th = kind === 'flecha' ? 0.015 : 0.035; mesh(G.cyl, PM.wood, 0, 0, 0, m, th, L, th); mesh(G.cone, PM.iron, 0, L / 2 + 0.06, 0, m, th * 3, 0.14, th * 3); if (kind === 'flecha') mesh(G.box, PM.feather, 0, -L / 2 + 0.08, 0, m, 0.08, 0.14, 0.005); }
+  const o = e.pos.clone(); o.y = opts.y ?? e.h * 0.75; o.addScaledVector(dir, e.r + 0.3); m.position.copy(o); scene.add(m);
+  const v = dir.clone().multiplyScalar(speed); if (opts.vy !== undefined) v.y = opts.vy;
+  lv.projs.push({ kind, m, p: m.position, v, life: 5, r: kind === 'nafta' ? 0.2 : 0.12, friendly: false, dmg: opts.dmg ?? e.T.dmg, grav: opts.grav || 0 });
+  if (kind === 'nafta') SFX.launch(); else nz(0.12, { type: 'bandpass', f0: 2500, f1: 900, q: 2, vol: 0.3 * volAt(e.pos) });
 }
+function lob(e, kind, hs, grav, y0, dmg) { const dx = player.pos.x - e.pos.x, dz = player.pos.z - e.pos.z, d = Math.max(0.5, Math.hypot(dx, dz)), T = Math.max(0.45, d / hs); enemyShoot(e, kind, new THREE.Vector3(dx / d, 0, dz / d), d / T, { vy: (1.0 - y0 + 0.5 * grav * T * T) / T, grav, y: y0, dmg }); }
 function aimAt(e, y = 1.3, lead = 0) { const t = player.pos.clone().addScaledVector(player.vel, lead); t.y = y; const o = e.pos.clone(); o.y = (e.T.fly ? e.pos.y : 0) + e.h * 0.7; return t.sub(o).normalize(); }
 const steer = new THREE.Vector3(), toPv = new THREE.Vector3(), kbV = new THREE.Vector3();
 function updateEnemies(dt) {
@@ -1100,8 +1062,8 @@ function updateEnemies(dt) {
       e.atk -= dt;
       if (e.atk <= 0) {
         if (e.T.melee) { if (dist < e.T.range + e.r + 0.3) damagePlayer(e.T.dmg, e.pos); }
-        else if (e.T.proj === 'gacha') enemyShoot(e, 'gacha', aimAt(e, 1.3, 0.25), 13);
-        else if (e.T.proj === 'orbe') enemyShoot(e, 'orbe', aimAt(e, 1.3), 8.5, { homing: 2.2, y: 1.25 });
+        else if (e.type === 'arquero') enemyShoot(e, 'flecha', aimAt(e, 1.3, 0.2), 24);
+        else if (e.type === 'brujo') lob(e, 'nafta', 12, 14, e.h * 0.85, e.T.dmg);
       }
     } else {
       const inRange = e.T.melee ? dist < e.T.range + e.r : e.los && dist < e.T.range;
@@ -1127,16 +1089,21 @@ function updateEnemies(dt) {
 }
 function idleBob(e) { if (e.T.fly) e.pos.y = e.T.fly + Math.sin(e.t * 3) * 0.25; }
 function animEnemy(e, dt, moving) {
-  const P = e.parts, s = Math.sin(e.t * (e.T.boss ? 5 : 9)) * moving, atk = e.atk > 0 ? 1 - e.atk / (e.T.wind || 0.6) : 0;
+  const P = e.parts, s = Math.sin(e.t * (e.T.boss ? 6 : e.type === 'murcielago' ? 13 : 9)) * moving, atk = e.atk > 0 ? 1 - e.atk / (e.T.wind || 0.6) : 0;
+  let aL = -s * 0.5, aR = s * 0.5, lean = 0;
+  if (e.type === 'caballero' && e.mode === 'charge') { const c = Math.sin(e.t * 16); P.legL.rotation.x = c * 0.9; P.legR.rotation.x = -c * 0.9; lean = 0.35; aR = -1.5; }
+  else { P.legL.rotation.x = s * 0.7; P.legR.rotation.x = -s * 0.7; }
   switch (e.type) {
-    case 'esqueleto': P.legL.rotation.x = s * 0.7; P.legR.rotation.x = -s * 0.7; P.armL.rotation.x = -s * 0.6; P.armR.rotation.x = e.atk > 0 ? -2.6 + atk * 2.4 : s * 0.6; P.head.rotation.z = Math.sin(e.t * 2) * 0.1; e.g.position.y = Math.abs(s) * 0.05; break;
-    case 'arquero': P.bowl.position.y = 1.12 + (e.atk > 0 ? atk * 0.5 : 0); P.head.rotation.y = Math.sin(e.t * 1.5) * 0.3; e.g.position.y = Math.abs(s) * 0.06; break;
-    case 'murcielago': { const f = Math.sin(e.t * 22) * 0.9; P.wL.rotation.z = f; P.wR.rotation.z = -f; P.inner.rotation.x = e.atk > 0 ? 0.6 : 0; break; }
-    case 'brujo': P.body.position.y = Math.abs(Math.sin(e.t * 6)) * 0.25 * (moving || 0.3); P.body.scale.set(1 + Math.sin(e.t * 12) * 0.03, 1 - Math.sin(e.t * 12) * 0.03, 1); P.orb.position.y = 1.25 + Math.sin(e.t * 4) * 0.08; P.orb.scale.setScalar(0.13 + (e.atk > 0 ? atk * 0.15 : 0)); break;
-    case 'golem': P.legL.rotation.x = s * 0.4; P.legR.rotation.x = -s * 0.4; P.armL.rotation.x = e.mode === 'slam' ? -2.8 + atk * 2.8 : -s * 0.4; P.armR.rotation.x = e.mode === 'slam' ? -2.8 + atk * 2.8 : e.mode === 'throw' ? -2.5 + atk * 2 : s * 0.4; P.body.position.y = Math.abs(s) * 0.12; break;
-    case 'caballero': { const ch = e.mode === 'charge' ? 2 : 1; P.legL.rotation.x = Math.sin(e.t * 9 * ch) * 0.7 * (moving || (e.mode === 'charge' ? 1 : 0)); P.legR.rotation.x = -P.legL.rotation.x; P.armR.rotation.x = e.mode === 'windup' ? -2.2 : e.mode === 'charge' ? -1.4 : e.mode === 'stun' ? 0.3 : -0.4 + s * 0.3; P.armL.rotation.x = -0.6; P.body.rotation.x = e.mode === 'charge' ? 0.3 : e.mode === 'stun' ? Math.sin(e.t * 10) * 0.1 : 0; break; }
-    case 'hechicero': P.body.rotation.z = Math.sin(e.t * 1.3) * 0.05; P.armR.rotation.x = e.atk > 0 ? -2.4 : -0.3 + Math.sin(e.t * 2) * 0.1; P.armL.rotation.x = e.atk > 0 ? -2.0 : -0.2; P.orb.scale.setScalar(0.2 + Math.sin(e.t * 6) * 0.03 + (e.atk > 0 ? 0.12 : 0)); if (Math.random() < dt * 12) fire.spawn(e.pos.x + rand(-.6, .6), e.pos.y + rand(0, .4), e.pos.z + rand(-.6, .6), 0, rand(.5, 1.5), 0, 0.9, 0.8, 0.1, 1.5, 0.5, 2.5); break;
+    case 'esqueleto': aL = -0.9; if (e.atk > 0) aR = -2.6 + atk * 2.6; break;
+    case 'murcielago': aL = -0.6; aR = e.atk > 0 ? -1.2 - atk * 0.4 : -1.0; break;
+    case 'arquero': aL = -1.5; aR = e.atk > 0 ? -1.6 + atk * 0.4 : -1.2; break;
+    case 'brujo': if (e.atk > 0) aR = -2.8 + atk * 2.0; break;
+    case 'golem': aL = -0.9; if (e.mode === 'slam') aR = -2.9 + atk * 2.9; else if (e.mode === 'throw') aR = -2.6 + atk * 2.2; break;
+    case 'caballero': aL = -0.9; if (e.mode === 'windup') aR = -2.6; else if (e.mode === 'stun') { aR = 0.2; lean = Math.sin(e.t * 10) * 0.1; } else if (e.atk > 0) aR = -2.4 + atk * 2.4; break;
+    case 'hechicero': aL = -0.7; if (e.atk > 0) aR = -2.6 + atk * 1.5; break;
   }
+  P.armL.rotation.x = aL; P.armR.rotation.x = aR; P.body.rotation.x = lean; P.head.rotation.y = Math.sin(e.t * 1.3) * 0.15;
+  e.pos.y = Math.abs(s) * 0.05;
 }
 function randomFloorNear(cx, cz, rmin, rmax) {
   for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, r = rand(rmin, rmax), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (!blocked(x, z) && !blocked(x + 1, z) && !blocked(x - 1, z) && !blocked(x, z + 1) && !blocked(x, z - 1)) return [x, z]; }
@@ -1149,7 +1116,7 @@ function bossAI(e, dt, dist, toP) {
       if (e.mode === 'slam') { SFX.slam(); shake(0.7); rumble(1, 0.8, 400); const fx = e.pos.x + toP.x * 1.8, fz = e.pos.z + toP.z * 1.8;
         for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2; goo.spawn(fx, 0.2, fz, Math.cos(a) * 9, rand(0.5, 2), Math.sin(a) * 9, 0.8, 0.6, 1.4, 0.6, 0.55, 0.42, 3, 2, 0.8); }
         const d = Math.hypot(player.pos.x - fx, player.pos.z - fz); if (d < 6.5) damagePlayer(Math.round(28 * (1 - d / 8)), e.pos, 7);
-      } else { const T = Math.max(0.6, dist / 13), dir = toP.clone(); enemyShoot(e, 'roca', dir, dist / T, { vy: (1.3 - 3.2 + 0.5 * 16 * T * T) / T, grav: 16, y: 3.2, dmg: 18 }); }
+      } else { const T = Math.max(0.6, dist / 13), dir = toP.clone(); lob(e, 'jabalina', 16, 12, e.h * 0.85, 18); void T; void dir; }
       e.mode = 'walk'; } }
     else if (dist < 5.2 && e.cd <= 0) { e.mode = 'slam'; e.atk = 0.85 / rage; e.T.wind = e.atk; e.cd = 2.0 / rage; }
     else if (e.los && dist > 7 && e.cd <= 0) { e.mode = 'throw'; e.atk = 0.6; e.T.wind = 0.6; e.cd = 2.4 / rage; }
@@ -1162,11 +1129,11 @@ function bossAI(e, dt, dist, toP) {
       if (Math.random() < 0.6) goo.spawn(e.pos.x, 0.1, e.pos.z, rand(-1, 1), rand(1, 2), rand(-1, 1), 0.8, 0.5, 1.4, 0.45, 0.38, 0.28, 2, 2, 0.6);
       if (!e.hitP && dist < e.r + 0.8) { e.hitP = true; damagePlayer(26, e.pos, 14); }
       const moved = Math.hypot(e.pos.x - bx, e.pos.z - bz);
-      if (moved < sp * dt * 0.4) { e.mode = 'stun'; e.modeT = 1.8; SFX.thud(); SFX.slam(); shake(0.3); burst(e.pos.x + e.dir.x * e.r, 2, e.pos.z + e.dir.z * e.r, 30, { add: true, sp: 6, life: 0.5, s0: 0.25, s1: 0.05, col: [4, 3.5, 1.5], grav: 10 }); toastMsg('¡Sir Brócoli está aturdido!', 1.2); }
+      if (moved < sp * dt * 0.4) { e.mode = 'stun'; e.modeT = 1.8; SFX.thud(); SFX.slam(); shake(0.3); burst(e.pos.x + e.dir.x * e.r, 2, e.pos.z + e.dir.z * e.r, 30, { add: true, sp: 6, life: 0.5, s0: 0.25, s1: 0.05, col: [4, 3.5, 1.5], grav: 10 }); toastMsg('¡El Comandante está aturdido!', 1.2); quip('pla', '¡Ja! ¡Contra el muro, como un toro tonto!', 2, true); }
       else if (e.modeT <= 0) { e.mode = 'walk'; e.cd = 1.2; }
     } else if (e.mode === 'stun') { if (Math.random() < dt * 8) fire.spawn(e.pos.x + rand(-.4, .4), e.h + 0.3, e.pos.z + rand(-.4, .4), 0, 0.5, 0, 0.6, 0.3, 0.1, 3, 3, 1); if (e.modeT <= 0) { e.mode = 'walk'; e.cd = 0.8; } }
     else {
-      if (e.atk > 0) { e.atk -= dt; if (e.atk <= 0) { if (dist < e.T.range + e.r) damagePlayer(20, e.pos, 6); else { for (let i = -1; i <= 1; i++) { const d = aimAt(e, 1.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), i * 0.22); enemyShoot(e, 'brocoli', d, 12, { dmg: 12 }); } } } }
+      if (e.atk > 0) { e.atk -= dt; if (e.atk <= 0) { if (dist < e.T.range + e.r) damagePlayer(20, e.pos, 6); else { for (let i = -1; i <= 1; i++) { const d = aimAt(e, 1.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), i * 0.22); enemyShoot(e, 'jabalina', d, 20, { dmg: 12 }); } } } }
       else if (dist < e.T.range + e.r && e.cd <= 0) { e.atk = 0.35; e.T.wind = 0.35; e.cd = 1.2; }
       else if (e.los && e.cd <= 0 && dist > 6) { if (Math.random() < 0.55) { e.mode = 'windup'; e.modeT = 0.7 / rage; SFX.roar(); } else { e.atk = 0.4; e.T.wind = 0.4; } e.cd = 2.4 / rage; }
       else { const s = e.los ? steer.copy(toP) : flowDir(e, steer); moveEnt(e.pos, s.x * e.speed * rage * dt, s.z * e.speed * rage * dt, e.r); moving = 1; }
@@ -1175,12 +1142,12 @@ function bossAI(e, dt, dist, toP) {
   } else if (e.type === 'hechicero') {
     e.modeT -= dt;
     const thr = e.phase === 0 ? 0.66 : e.phase === 1 ? 0.33 : -1;
-    if (e.hp < e.maxHp * thr) { e.phase++; toastMsg('¡El Hechicero invoca a sus esqueletos!', 2); SFX.roar();
-      for (let i = 0; i < 3 + e.phase; i++) { const p = randomFloorNear(e.pos.x, e.pos.z, 2.5, 6); if (p) { const s = spawnEnemy('esqueleto', p[0], p[1], 1.5); s.summoned = true; s.state = 'chase'; lv.total++; burst(p[0], 1, p[1], 30, { add: true, sp: 3, life: 0.8, s0: 1, s1: 0.2, col: [1.6, 0.5, 2.8], lift: 2 }); } } }
-    if (e.atk > 0) { e.atk -= dt; if (e.atk <= 0) { const n = e.phase >= 2 ? 7 : 5; for (let i = 0; i < n; i++) { const d = aimAt(e, 1.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), (i - (n - 1) / 2) * 0.16); enemyShoot(e, 'orbe', d, 9 * rage, { homing: 0.9, dmg: 13, y: 2.8 }); } } }
+    if (e.hp < e.maxHp * thr) { e.phase++; toastMsg('¡El Comandante llama a su guardia!', 2); quip(e.T.boss.split(',')[0], '¡Guardias! ¡A mí! ¡Matad al cristiano!', 2.5, true); SFX.roar();
+      for (let i = 0; i < 3 + e.phase; i++) { const p = randomFloorNear(e.pos.x, e.pos.z, 2.5, 6); if (p) { const s = spawnEnemy('esqueleto', p[0], p[1], 1.5); s.summoned = true; s.state = 'chase'; lv.total++; burst(p[0], 1, p[1], 30, { add: true, sp: 3, life: 0.8, s0: 1, s1: 0.2, col: [0.5, 0.45, 0.38], lift: 2, add: false }); } } }
+    if (e.atk > 0) { e.atk -= dt; if (e.atk <= 0) { const n = e.phase >= 2 ? 7 : 5; for (let i = 0; i < n; i++) { const d = aimAt(e, 1.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), (i - (n - 1) / 2) * 0.16); enemyShoot(e, 'flecha', d, 22 * rage, { dmg: 13, y: 2.8 }); } } }
     else if (e.modeT <= 0 && (dist < 6 || Math.random() < 0.5)) {
       const p = randomFloorNear(player.pos.x, player.pos.z, 8, 14); e.modeT = rand(5, 7) / rage;
-      if (p) { burst(e.pos.x, 2, e.pos.z, 50, { add: true, sp: 5, life: 0.7, s0: 1, s1: 0.1, col: [1.8, 0.5, 3] }); SFX.teleport(e.pos); e.pos.x = p[0]; e.pos.z = p[1]; burst(e.pos.x, 2, e.pos.z, 50, { add: true, sp: 5, life: 0.7, s0: 1, s1: 0.1, col: [1.8, 0.5, 3] }); }
+      if (p) { burst(e.pos.x, 2, e.pos.z, 50, { add: false, sp: 4, life: 1.2, s0: 1.2, s1: 2.5, col: [0.35, 0.33, 0.3], a: 0.7 }); SFX.teleport(e.pos); e.pos.x = p[0]; e.pos.z = p[1]; burst(e.pos.x, 2, e.pos.z, 50, { add: false, sp: 4, life: 1.2, s0: 1.2, s1: 2.5, col: [0.35, 0.33, 0.3], a: 0.7 }); }
     }
     else if (e.los && e.cd <= 0) { e.atk = 0.55; e.T.wind = 0.55; e.cd = 2.0 / rage; }
     else if (!e.los || dist > 16) { const s = e.los ? steer.copy(toP) : flowDir(e, steer); moveEnt(e.pos, s.x * e.speed * dt, s.z * e.speed * dt, e.r); moving = 1; }
@@ -1221,17 +1188,23 @@ function updateProjectiles(dt) {
       continue;
     }
     // proyectiles enemigos
-    if (p.homing) { const t = tmpV.set(player.pos.x, 1.3, player.pos.z).sub(p.p).normalize().multiplyScalar(p.v.length()); p.v.lerp(t, Math.min(1, p.homing * dt)); }
     if (p.grav) p.v.y -= p.grav * dt;
-    p.p.addScaledVector(p.v, dt); p.m.rotation.x += dt * 5;
-    if (p.kind !== 'roca') { if (Math.random() < 0.5) { const c = new THREE.Color(p.col); fire.spawn(p.p.x, p.p.y, p.p.z, rand(-.2, .2), rand(-.2, .2), rand(-.2, .2), 0.25, p.r * 1.8, 0.05, c.r * 1.1, c.g * 1.1, c.b * 1.1, 0, 0, 0.7); } }
-    else goo.spawn(p.p.x, p.p.y, p.p.z, 0, 0.3, 0, 0.6, 0.4, 0.9, 0.55, 0.5, 0.4, 0, 1, 0.5);
+    p.p.addScaledVector(p.v, dt);
+    if (p.kind === 'nafta') { p.m.rotation.x += dt * 6; if (Math.random() < 0.7) fire.spawn(p.p.x, p.p.y + 0.2, p.p.z, rand(-.3, .3), rand(.5, 1.5), rand(-.3, .3), 0.3, 0.5, 0.1, 4, 1.6, 0.3); }
+    else { tmpV.copy(p.v).normalize(); p.m.quaternion.setFromUnitVectors(UPV, tmpV); }
     const dx = p.p.x - player.pos.x, dz = p.p.z - player.pos.z;
-    let hitP = dx * dx + dz * dz < (0.45 + p.r) ** 2 && p.p.y < 2 && p.p.y > -0.2;
-    const hitW = blocked(p.p.x, p.p.z) || p.p.y < 0.05 || p.p.y > 7;
+    const hitP = dx * dx + dz * dz < (0.45 + p.r) ** 2 && p.p.y < 2 && p.p.y > -0.2;
+    const hitW = blocked(p.p.x, p.p.z) || p.p.y < 0.05 || p.p.y > 9;
     if (hitP || hitW || boom) {
-      if (p.kind === 'roca') { explosionFX(p.p.x, Math.max(0.3, p.p.y), p.p.z, 0.6); SFX.boom(p.p); const d = Math.hypot(dx, dz); if (d < 3.5) damagePlayer(Math.round(p.dmg * (1 - d / 4.5)), p.p, 6); shake(0.25); }
-      else { if (hitP) damagePlayer(p.dmg, p.p, 3); const c = new THREE.Color(p.col); burst(p.p.x, p.p.y, p.p.z, 14, { add: p.kind !== 'gacha', sp: 3, life: 0.5, s0: 0.35, s1: 0.1, col: p.kind === 'gacha' ? [0.95, 0.85, 0.5] : [c.r * 2, c.g * 2, c.b * 2], grav: p.kind === 'gacha' ? 10 : 0 }); SFX.splat(p.p); }
+      if (p.kind === 'nafta') {
+        burst(p.p.x, Math.max(0.2, p.p.y), p.p.z, 50, { add: true, sp: 5, life: 0.8, s0: 1.2, s1: 0.2, col: [4.5, 1.8, 0.35], lift: 2, drag: 2 });
+        burst(p.p.x, 0.4, p.p.z, 14, { add: false, sp: 2, life: 1.4, s0: 0.8, s1: 2, col: [0.12, 0.1, 0.08], lift: 1.2, a: 0.6 });
+        flash.position.set(p.p.x, 1, p.p.z); flash.intensity = 150; SFX.boom(p.p);
+        const d = Math.hypot(dx, dz); if (d < 3) damagePlayer(Math.round(p.dmg * (1 - d / 4)), p.p, 4);
+      } else {
+        if (hitP) damagePlayer(p.dmg, p.p, p.kind === 'jabalina' ? 6 : 2);
+        burst(p.p.x, p.p.y, p.p.z, 10, { add: false, sp: 3, life: 0.6, s0: 0.15, s1: 0.08, col: [0.45, 0.33, 0.2], grav: 12 }); nz(0.08, { f0: 1800, f1: 500, vol: 0.3 * volAt(p.p) });
+      }
       scene.remove(p.m); lv.projs.splice(i, 1);
     }
   }
@@ -1243,7 +1216,7 @@ function shake(a) { shakeAmt = Math.min(1.2, shakeAmt + a); }
 function damagePlayer(d, from, knock = 0) {
   if (state !== 'playing' || player.hp <= 0 || d <= 0) return;
   if (QS.has('dios')) return;
-  player.hp -= d; player.hurtT = 0.35; SFX.hurt(); shake(0.2 + d / 60); rumble(0.6, 0.3, 150); setFace('😖', 0.6);
+  player.hp -= d; player.hurtT = 0.35; if (Math.random() < 0.25) { if (Math.random() < 0.5) quip('pla', pick(QUIPS.hurt)); else { const n = lv.enemies.find(x => !x.dead && x.state !== 'idle'); if (n) quip(n.T.boss ? n.T.boss.split(',')[0] : n.T.name, n.T.boss ? pick(QUIPS.taunt) : pick(QUIPS.taunt)); } } SFX.hurt(); shake(0.2 + d / 60); rumble(0.6, 0.3, 150); setFace('😖', 0.6);
   $('dmg').style.opacity = Math.min(1, 0.4 + d / 35);
   if (from && knock) { kbV.set(player.pos.x - from.x, 0, player.pos.z - from.z).normalize(); player.vel.addScaledVector(kbV, knock); }
   if (player.hp <= 0) { player.hp = 0; playerDie(); }
@@ -1255,14 +1228,14 @@ function updateItems(dt) {
     if (Math.hypot(it.pos.x - player.pos.x, it.pos.z - player.pos.z) > 1.3) continue;
     let ok = true, msg = '';
     switch (it.kind) {
-      case 'jamon': if (player.hp >= 100) ok = false; else { player.hp = Math.min(100, player.hp + 25); msg = '+25 Salud — ¡Jamón ibérico!'; flashHeal(); } break;
+      case 'jamon': if (player.hp >= 100) ok = false; else { player.hp = Math.min(100, player.hp + 25); msg = '+25 Salud — Bálsamo de los monjes'; flashHeal(); } break;
       case 'aceite': if (!player.has[1] || player.oil >= WEAPONS[1].max) ok = false; else { player.oil = Math.min(WEAPONS[1].max, player.oil + 60); msg = '+60 Aceite de bacon'; } break;
       case 'salch': if (!player.has[2] || player.saus >= WEAPONS[2].max) ok = false; else { player.saus = Math.min(WEAPONS[2].max, player.saus + 6); msg = '+6 Salchichas explosivas'; } break;
-      case 'armaAceite': player.has[1] = true; player.oil = Math.max(player.oil, 120); selectWeapon(1); msg = '¡ACEITE DE BACON!<br><small>Chorro hirviendo que quema a los Insípidos · Arma 2</small>'; SFX.weapon(); break;
+      case 'armaAceite': player.has[1] = true; player.oil = Math.max(player.oil, 120); selectWeapon(1); msg = '¡ACEITE DE BACON!<br><small>Chorro hirviendo que quema al enemigo · Arma 2</small>'; SFX.weapon(); break;
       case 'armaSalch': player.has[2] = true; player.saus = Math.max(player.saus, 12); selectWeapon(2); msg = '¡SALCHICHAS EXPLOSIVAS!<br><small>Rebotan y revientan en área · Arma 3 · ¡No las lances muy cerca!</small>'; SFX.weapon(); break;
     }
     if (!ok) continue;
-    if (!it.weapon) SFX.pickup(); toastMsg(msg, it.weapon ? 3.5 : 1.4); setFace('😋', 0.8);
+    if (!it.weapon) SFX.pickup(); toastMsg(msg, it.weapon ? 3.5 : 1.4); setFace('😤', 0.8); if (it.weapon) quip('pla', it.kind === 'armaAceite' ? '¡Aceite hirviendo! ¡Que se preparen!' : '¡Salchichas explosivas! ¡Esto va a ser una fiesta!', 2.5, true);
     burst(it.pos.x, it.pos.y, it.pos.z, 20, { add: true, sp: 3, life: 0.5, s0: 0.4, s1: 0.05, col: [3, 2.2, 0.8] });
     lv.group.remove(it.g); lv.items.splice(i, 1); hudDirty = true;
   }
@@ -1284,6 +1257,7 @@ function updateHUD(dt) {
     $('kills').textContent = `☠ ${lv.kills}/${lv.total}`;
     if (lv.bossActive) $('bossbar').querySelector('.bfill').style.width = Math.max(0, lv.bossActive.hp / lv.bossActive.maxHp * 100) + '%';
   }
+  updateQuip(dt);
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').style.opacity = 0; }
   const d = $('dmg'); if (+d.style.opacity > 0) d.style.opacity = Math.max(0, +d.style.opacity - dt * 1.8);
 }
@@ -1398,7 +1372,7 @@ function startLevel(idx, fresh = false) {
   buildLevel(idx); lv.dirty = true;
   state = 'playing'; show(null); setPlayingUI(true); hudDirty = true; lastHud = '';
   $('lvname').textContent = LEVELS[idx].name; $('bossbar').classList.add('hidden'); bossMusic = false;
-  toastMsg(LEVELS[idx].title, 3);
+  toastMsg(LEVELS[idx].title, 3); quipCD = 0; setTimeout(() => { if (state === 'playing') quip('pla', ['¡Por Pelayo y por la Virgen de Covadonga!', '¡Por Castilla, Aragón y Navarra! ¡Deus vult!', '¡Por los Reyes Católicos! ¡Granada será cristiana!'][idx], 3, true); }, 2500);
   if (isTouch) { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) {} }
   else if (lastInput === 'mouse') canvas.requestPointerLock?.();
 }
@@ -1407,7 +1381,7 @@ function pauseGame() { if (state !== 'playing') return; state = 'paused'; show('
 function resumeGame() { state = 'playing'; show(null); setPlayingUI(true); last = performance.now(); if (!isTouch && lastInput === 'mouse') canvas.requestPointerLock?.(); }
 function playerDie() {
   state = 'dead'; setPlayingUI(false); bossMusic = false; if (AU.sizzle) AU.sizzle.gain.value = 0; if (document.pointerLockElement) document.exitPointerLock();
-  const t = ['Los Insípidos celebran... con agua tibia.', 'Tu jamón merecía más. ¡Inténtalo de nuevo!', 'Hasta el gazpacho sabe a tristeza.', 'El Hechicero ríe mientras come avena sin azúcar.'];
+  const t = ['Has caído en combate. ¡Levántate, que la Reconquista no espera!', 'El enemigo celebra tu caída... por ahora.', 'Ocho siglos de guerra no se ganan en un día. ¡Otra vez!', 'Pelayo no se rindió en Covadonga. Tú tampoco.'];
   $('deadTxt').textContent = t[Math.floor(Math.random() * t.length)];
   setTimeout(() => show('sDead'), 700); rumble(1, 1, 500);
 }
@@ -1415,18 +1389,18 @@ function levelComplete() {
   if (lv.done) return; lv.done = true; state = 'done'; setPlayingUI(false); SFX.win(); if (AU.sizzle) AU.sizzle.gain.value = 0; if (document.pointerLockElement) document.exitPointerLock();
   const m = Math.floor(lv.time / 60), s = Math.floor(lv.time % 60);
   store.set('nivel', Math.max(store.get('nivel', 0), Math.min(levelIdx + 1, LEVELS.length - 1)));
-  $('doneStats').innerHTML = `${LEVELS[levelIdx].name}<br>Insípidos derrotados: <b>${lv.kills}/${lv.total}</b><br>Tiempo: <b>${m}:${String(s).padStart(2, '0')}</b><br>Salud restante: <b>${Math.ceil(player.hp)}</b>`;
+  $('doneStats').innerHTML = `${LEVELS[levelIdx].name}<br>Enemigos derrotados: <b>${lv.kills}/${lv.total}</b><br>Tiempo: <b>${m}:${String(s).padStart(2, '0')}</b><br>Salud restante: <b>${Math.ceil(player.hp)}</b>`;
   show('sDone');
   $('bNext').onclick = () => { if (levelIdx + 1 < LEVELS.length) showStory(levelIdx + 1); else victory(); };
 }
 function victory() {
   state = 'win'; store.set('ganado', true);
-  $('winText').innerHTML = 'El Hechicero Insípido cae y el <b>Gran Salero Real</b> estalla en mil destellos dorados. Un aroma a jamón ibérico recorre los valles...<br><br>Las tabernas reabren, el aceite vuelve a chisporrotear y el chorizo vuelve a ser chorizo. <b>La Reconquista del Sabor ha terminado.</b><br><br>¡Larga vida a Rodrigo «El Ibérico»! 🍖🔥🌭';
+  $('winText').innerHTML = 'El Comandante de la Alhambra cae y la guarnición depone las armas. El <b>2 de enero de 1492</b>, el sultán <b>Boabdil</b> entrega las llaves de Granada a los <b>Reyes Católicos</b>.<br><br>La cruz y los estandartes de Castilla y Aragón ondean sobre la <b>Torre de la Vela</b>. Tras casi ocho siglos desde Covadonga, el último reino musulmán de la Península ha caído.<br><br><b>La Reconquista ha terminado.</b> ¡Santiago y cierra, España! ⚔️';
   show('sWin');
 }
 function share() {
-  const url = location.origin + location.pathname, text = '🍖 ¡Te reto a La Reconquista del Sabor! Un shooter medieval con hueso de jamón, aceite de bacon y salchichas explosivas. Se juega desde el celular (o con control):';
-  if (navigator.share && isTouch) navigator.share({ title: 'La Reconquista del Sabor', text, url }).catch(() => {});
+  const url = location.origin + location.pathname, text = '⚔️ ¡Te reto a LA RECONQUISTA! Cristianos contra musulmanes, de Covadonga a Granada, con hueso de jamón, aceite de bacon y salchichas explosivas. Se juega desde el celular (o con control):';
+  if (navigator.share && isTouch) navigator.share({ title: 'La Reconquista', text, url }).catch(() => {});
   else open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank');
 }
 function updateOptBtns() {
@@ -1451,8 +1425,8 @@ buildLevel(0); lv.dirty = false;
 goTitle();
 $('loading').style.display = 'none';
 requestAnimationFrame(loop);
-if (QS.has('nivel')) { const n = clamp(parseInt(QS.get('nivel')) || 0, 0, LEVELS.length - 1); loadoutFor(n, true); if (n === 0 && QS.has('armas')) { player.has = [true, true, true]; player.oil = 200; player.saus = 20; } if (QS.has('arma')) player.w = +QS.get('arma'); startLevel(n, false); if (QS.has('mirar')) { const b = lv.boss; if (b) { player.pos.set(b.pos.x, 0, b.pos.z + 12); player.yaw = 0; } } }
-if (QS.has('portada')) { $('hud').classList.add('hidden'); $('msg').style.display = 'none'; const d = document.createElement('div'); d.innerHTML = '<h1 class="logo" style="font-size:78px"><small>LA RECONQUISTA</small>DEL SABOR</h1><p class="sub" style="font-size:22px;margin:8px auto;max-width:none">🍖 Hueso de jamón · 🔥 Aceite de bacon · 🌭 Salchichas explosivas</p>'; d.style.cssText = 'position:fixed;top:30px;left:0;right:0;text-align:center;pointer-events:none'; document.body.appendChild(d); }
+if (QS.has('nivel')) { const n = clamp(parseInt(QS.get('nivel')) || 0, 0, LEVELS.length - 1); loadoutFor(n, true); if (n === 0 && QS.has('armas')) { player.has = [true, true, true]; player.oil = 200; player.saus = 20; } if (QS.has('arma')) player.w = +QS.get('arma'); startLevel(n, false); if (QS.has('mirar')) { const b = lv.boss; if (b) { player.pos.set(b.pos.x, 0, b.pos.z + (QS.has('cerca') ? 5 : 12)); player.yaw = 0; } } }
+if (QS.has('portada')) { $('hud').classList.add('hidden'); $('msg').style.display = 'none'; const d = document.createElement('div'); d.innerHTML = '<h1 class="logo" style="font-size:78px"><small>722 · 1492</small>LA RECONQUISTA</h1><p class="sub" style="font-size:22px;margin:8px auto;max-width:none">🍖 Hueso de jamón · 🔥 Aceite de bacon · 🌭 Salchichas explosivas</p>'; d.style.cssText = 'position:fixed;top:30px;left:0;right:0;text-align:center;pointer-events:none'; document.body.appendChild(d); }
 if (QS.has('autotest')) { let t = 0; const iv = setInterval(() => { t++; if (state !== 'playing') return; mouseDown = true; keys.KeyW = t % 20 < 12; keys.KeyD = t % 30 < 8; player.yaw += 0.05; if (t % 25 === 0) cycleWeapon(1); for (let k = 0; k < 3; k++) { update(0.033); placeCamera(0.033); fire.update(0.033); goo.update(0.033); } if (t === 140 || (state !== "playing" && t > 5)) { console.log('AUTOTEST', JSON.stringify({ hp: player.hp, kills: lv.kills, total: lv.total, oil: player.oil, saus: player.saus, w: player.w, projs: lv.projs.length, state, boss: lv.boss && lv.boss.hp })); clearInterval(iv); } }, 50); }
 window.__game = { player, get lv() { return lv; }, get state() { return state; } };
 </script>
