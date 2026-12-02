@@ -28,7 +28,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #dmg{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(200,0,0,.75) 100%);opacity:0;transition:opacity .08s}
 #heal{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(255,200,60,.45) 100%);opacity:0}
 /* HUD */
-#hud{position:fixed;inset:0;pointer-events:none}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}
 #topbar{position:absolute;top:max(10px,env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:space-between;padding:0 max(14px,env(safe-area-inset-left));font-size:13px;letter-spacing:.08em;text-shadow:0 2px 4px #000}
 #lvname{color:var(--oro)}
 #bossbar{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 24px);left:50%;transform:translateX(-50%);width:min(520px,60vw);text-align:center}
@@ -53,7 +53,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #wslots span.own{color:var(--texto);border-color:var(--borde)}
 #wslots span.on{background:var(--oro);color:#2a1a0a}
 /* Touch */
-#touch{position:fixed;inset:0;pointer-events:none}
+#touch{position:fixed;inset:0;pointer-events:none;z-index:1}
 #tzoneL,#tzoneR{position:absolute;top:0;bottom:0;pointer-events:auto;touch-action:none}
 #tzoneL{left:0;width:45%}#tzoneR{right:0;width:55%}
 #joy{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:2px solid rgba(242,193,78,.35);background:rgba(0,0,0,.18);pointer-events:none;left:110px;bottom:40px;top:auto}
@@ -92,6 +92,9 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
 #quip{position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 92px);transform:translateX(-50%);max-width:min(720px,80vw);text-align:center;font-family:Georgia,serif;font-size:clamp(14px,2vw,19px);font-weight:700;color:#fff;text-shadow:0 2px 4px #000,0 0 10px #000;opacity:0;transition:opacity .25s}
 #quip b{font-family:Cinzel,serif;letter-spacing:.05em}
 #quip.ene b{color:#7fd4ff}#quip.pla b{color:var(--oro)}
+#map{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 22px);left:max(12px,env(safe-area-inset-left));width:150px;height:150px;border:2px solid var(--borde);border-radius:10px;background:rgba(10,6,3,.72);pointer-events:auto;box-shadow:0 4px 14px rgba(0,0,0,.6)}
+#map.big{left:50%;top:50%;transform:translate(-50%,-50%);width:min(80vh,80vw);height:min(80vh,80vw)}
+@media (max-height:500px){#map{width:110px;height:110px}}
 #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--borde);padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:40}
 .hint{font-size:12px;color:#c9a874;margin-top:14px;font-family:Georgia,serif}
 @media (max-height:500px){#bottom{transform:translateX(-50%) scale(.82);transform-origin:bottom center}.logo{font-size:clamp(24px,5.5vw,48px)}.sub{margin:6px auto 10px}button{padding:7px 20px}.btns{gap:6px}}
@@ -107,6 +110,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
   <div id="topbar"><div id="lvname"></div><div id="kills"></div></div>
   <div id="bossbar" class="hidden"><div class="bname"></div><div class="bbar"><div class="bfill"></div></div></div>
   <div id="cross"></div>
+  <canvas id="map" width="300" height="300"></canvas>
   <div id="msg"></div>
   <div id="quip"></div>
   <div id="bottom">
@@ -144,9 +148,9 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
 <div class="screen hidden" id="sCtl">
   <h2 class="logo" style="font-size:clamp(22px,4vw,40px)">CONTROLES</h2>
   <div class="ctl">
-    <div><h3>🎮 Control</h3><p>Stick izq.: moverse</p><p>Stick der.: mirar</p><p>RT / R2 / A: atacar</p><p>LB · RB · Y · cruceta: cambiar arma</p><p>Start: pausa</p></div>
-    <div><h3>📱 Celular</h3><p>Lado izquierdo: joystick para caminar</p><p>Lado derecho: desliza para mirar</p><p>🔥: atacar (deslízalo para apuntar)</p><p>🔄: cambiar arma</p><p>Gira el celular en horizontal</p></div>
-    <div><h3>⌨️ Teclado</h3><p>WASD: moverse · Mouse: mirar</p><p>Clic: atacar</p><p>1 2 3 / rueda: cambiar arma</p><p>Esc: pausa</p></div>
+    <div><h3>🎮 Control</h3><p>Stick izq.: moverse</p><p>Stick der.: mirar</p><p>RT / R2 / A: atacar</p><p>LB · RB · Y · cruceta: cambiar arma</p><p>Start: pausa · Select/View: mapa</p></div>
+    <div><h3>📱 Celular</h3><p>Lado izquierdo: joystick para caminar</p><p>Lado derecho: desliza para mirar</p><p>🔥: atacar (deslízalo para apuntar)</p><p>🔄: cambiar arma</p><p>Toca el mapa para agrandarlo</p><p>Gira el celular en horizontal</p></div>
+    <div><h3>⌨️ Teclado</h3><p>WASD: moverse · Mouse: mirar</p><p>Clic: atacar</p><p>1 2 3 / rueda: cambiar arma</p><p>M: mapa · Esc: pausa</p></div>
     <div><h3>🍖 Arsenal</h3><p><b>1 · Hueso de Jamón:</b> golpe cuerpo a cuerpo, infinito</p><p><b>2 · Aceite de Bacon:</b> chorro hirviendo que quema</p><p><b>3 · Salchichas Explosivas:</b> rebotan y revientan en área</p></div>
   </div>
   <button id="bCtlBack">VOLVER</button>
@@ -323,7 +327,7 @@ const LEVELS = [
 //MAPS_END
 
 const THEMES = {
-  cave:   { wall: ['rock', [104, 90, 76], [58, 50, 44], 11], floor: ['rock', [78, 70, 60], [44, 48, 36], 23], ceil: ['rock', [55, 50, 45], [28, 26, 24], 37], fog: 0x0e0a08, fogN: 6, fogF: 46, hemi: [0x9aa6b8, 0x2a1e12, 1.0], wallH: 4.6, sky: false, torchP: 0.22, ambient: 0x2a2018 },
+  cave:   { wall: ['rock', [104, 90, 76], [58, 50, 44], 11], floor: ['rock', [78, 70, 60], [44, 48, 36], 23], ceil: ['rock', [55, 50, 45], [28, 26, 24], 37], fog: 0x1c140e, fogN: 12, fogF: 62, hemi: [0xb8c0cc, 0x4a3420, 1.8], wallH: 4.6, sky: false, torchP: 0.42, ambient: 0x5a4632, exp: 1.5 },
   field:  { wall: ['wood', [128, 90, 54], [72, 48, 28], 41], floor: ['dirt', [104, 86, 54], [62, 74, 38], 53], ceil: null, fog: 0x5a3a48, fogN: 25, fogF: 110, hemi: [0xffc8a0, 0x403020, 0.9], wallH: 3.4, sky: true, torchP: 0.08, ambient: 0x3a2a28 },
   castle: { wall: ['bricks', [176, 104, 66], [112, 62, 40], 61], floor: ['flag', [170, 146, 108], [110, 88, 64], 71], ceil: ['wood', [92, 58, 34], [44, 28, 16], 83], fog: 0x1c0f08, fogN: 8, fogF: 55, hemi: [0xffc89a, 0x30180c, 0.55], wallH: 5.6, sky: false, torchP: 0.2, ambient: 0x2c1a10 }
 };
@@ -660,11 +664,13 @@ const ETYPES = {
 
 // =================== FRASES DE BATALLA ===================
 const QUIPS = {
-  kill: ['¡Santiago y cierra, España!', '¡Uno menos!', '¡Deus vult!', '¿Esa es toda tu fuerza, moro?', '¡Vuelve a tu califa llorando!', '¡Cobarde, ni la espada sabías sujetar!', '¡Por la Cruz!', '¡A la saca!', '¡Siguiente!', '¡Que Dios te perdone, yo no!', '¡Por Castilla!', '¡Ni el Miramamolín te salva!'],
+  kill: ['¡Santiago y cierra, España!', '¡Muere, perro moro!', '¡Deus vult!', '¿Esa es toda tu fuerza, moro?', '¡Vuelve a tu califa llorando!', '¡Cobarde, ni la cimitarra sabías sujetar!', '¡Por la Cruz, infiel!', '¡Uno menos para Alá!', '¡Siguiente infiel!', '¡Que Dios te perdone, yo no!', '¡Por Castilla, perro!', '¡Ni el Miramamolín te salva!', '¡Vuelve a África nadando, cobarde!', '¡Al suelo, infiel!', '¡Eso te pasa por pisar tierra cristiana!', '¡Corre a la mezquita a llorar!'],
   oil: ['¡Aceite hirviendo, recién sacado del caldero!', '¡A remojo, infiel!', '¡Chisporrotea, chisporrotea!'],
   saus: ['¡Salchicha va!', '¡Cuidado, que revienta!', '¡Ración de metralla!'],
   bone: ['¡Hueso a la mollera!', '¡Toma huesazo!', '¡Garrotazo!'],
-  hurt: ['¡Perro infiel!', '¡Aguanta, caballero!', '¡Ay! ¡Eso dolió!', '¡Por mis barbas, me han dado!'],
+  retort: ['¡Calla, perro moro!', '¡Más ladras y menos muerdes, infiel!', '¡Tu califa te espera en el infierno!', '¡Ven aquí y repítelo, cobarde!', '¡Santiago te va a dar tu merecido!', '¡Hablas mucho para ser un infiel muerto!', '¡Esta tierra es cristiana, lárgate!'],
+  cry: ['¡Santiago y cierra, España!', '¡Deus vult!', '¡A por ellos, por la Cruz!', '¡Morid, infieles!', '¡Por Dios y por el Rey!'],
+  hurt: ['¡Perro infiel!', '¡Maldito moro, me las pagarás!', '¡Aguanta, caballero!', '¡Ay! ¡Eso dolió!', '¡Por mis barbas, me han dado!'],
   enemy: ['¡Ahí está el cristiano!', '¡Allahu akbar!', '¡Muerte al infiel!', '¡Perro cristiano, no pasarás!', '¡Por el califa!', '¡Cortadle el paso!', '¡Tu Dios no te salvará hoy!', '¡Volved a vuestras montañas, cristianos!'],
   taunt: ['¡Cae ya, perro cristiano!', '¡Sangras como un cordero!', '¡Ríndete, infiel!', '¡Corre, corre, cristiano!']
 };
@@ -673,13 +679,13 @@ const BOSSQ = {
   caballero: '¡Nadie cruza las cadenas del califa! ¡Alá está con nosotros!',
   hechicero: '¡Granada no caerá mientras yo respire, perro cristiano!'
 };
-let quipT = 0, quipCD = 0;
+let quipT = 0, quipCD = 0, retortT = 0;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 function quip(who, text, t = 2.2, force = false) {
   if (!force && quipCD > 0) return; const el = $('quip'); if (!el) return;
-  el.className = who === 'pla' ? 'pla' : 'ene'; el.innerHTML = `<b>${who === 'pla' ? 'Tú' : who}:</b> «${text}»`; el.style.opacity = 1; quipT = t; quipCD = force ? 0.5 : 2.5;
+  el.className = who === 'pla' ? 'pla' : 'ene'; el.innerHTML = `<b>${who === 'pla' ? 'Tú' : who}:</b> «${text}»`; el.style.opacity = 1; quipT = t; quipCD = force ? 0.5 : 1.4; if (who !== 'pla' && Math.random() < 0.75) retortT = 1.7;
 }
-function updateQuip(dt) { if (quipCD > 0) quipCD -= dt; if (quipT > 0) { quipT -= dt; if (quipT <= 0) $('quip').style.opacity = 0; } }
+function updateQuip(dt) { if (retortT > 0) { retortT -= dt; if (retortT <= 0) quip('pla', pick(QUIPS.retort), 2.2, true); } if (quipCD > 0) quipCD -= dt; if (quipT > 0) { quipT -= dt; if (quipT <= 0) $('quip').style.opacity = 0; } }
 
 // =================== MODELOS DE ARMAS / ITEMS ===================
 function mkHueso(sc = 1) {
@@ -759,7 +765,7 @@ function buildLevel(idx) {
   // Atmósfera
   scene.fog = new THREE.Fog(T.fog, T.fogN, T.fogF); scene.background = new THREE.Color(T.fog);
   hemi.color.set(T.hemi[0]); hemi.groundColor.set(T.hemi[1]); hemi.intensity = T.hemi[2]; ambient.color.set(T.ambient);
-  sun.visible = !!T.sky;
+  sun.visible = !!T.sky; renderer.toneMappingExposure = T.exp || 1.15;
   if (T.sky) {
     const cx = W * CELL / 2, cz = D * CELL / 2; sun.position.set(cx - 60, 55, cz - 40); sun.target.position.set(cx, 0, cz);
     const sc = sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.near = 1; sc.far = 220; sc.updateProjectionMatrix();
@@ -907,7 +913,7 @@ const touch = { jx: 0, jy: 0, jid: null, jox: 0, joy: 0, lid: null, lx: 0, ly: 0
 const pad = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, prev: [], connected: false, navT: 0 };
 addEventListener('keydown', e => {
   keys[e.code] = true; lastInput = 'mouse';
-  if (state === 'playing') { if (e.code === 'Digit1') selectWeapon(0); if (e.code === 'Digit2') selectWeapon(1); if (e.code === 'Digit3') selectWeapon(2); if (e.code === 'KeyQ') cycleWeapon(1); }
+  if (state === 'playing') { if (e.code === 'Digit1') selectWeapon(0); if (e.code === 'Digit2') selectWeapon(1); if (e.code === 'Digit3') selectWeapon(2); if (e.code === 'KeyQ') cycleWeapon(1); if (e.code === 'KeyM' || e.code === 'Tab') { toggleMap(); e.preventDefault(); } }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'playing') pauseGame(); }
   if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && state === 'playing') e.preventDefault();
 });
@@ -946,7 +952,7 @@ function pollPad(dt) {
   if (state === 'playing') {
     pad.fire = b(7) || b(0);
     if (jp(4) || jp(14)) cycleWeapon(-1); if (jp(5) || jp(3) || jp(15) || jp(2)) cycleWeapon(1);
-    if (jp(9) || jp(8)) pauseGame();
+    if (jp(9)) pauseGame(); if (jp(8)) toggleMap();
   } else {
     pad.fire = false;
     pad.navT -= dt; const up = b(12) || pad.ly < -0.6, down = b(13) || pad.ly > 0.6, left = b(14) || pad.lx < -0.6, right = b(15) || pad.lx > 0.6;
@@ -977,7 +983,7 @@ function fireWeapon(dt, firing) {
   if (!firing || player.switchT > 0 || player.cd > 0) return;
   const w = player.w;
   if (w === 0) {
-    player.cd = 0.46; player.atkT = 0.34; player.hitDone = false; SFX.swing(); alertNear(8);
+    player.cd = 0.46; player.atkT = 0.34; player.hitDone = false; SFX.swing(); alertNear(8); if (Math.random() < 0.06) quip('pla', pick(QUIPS.cry));
   } else if (w === 1) {
     if (player.oil <= 0) { player.cd = 0.4; toastMsg('¡Sin aceite! Busca botellas 🫙', 1.2); selectWeapon(player.saus > 0 && player.has[2] ? 2 : 0); return; }
     player.cd = 0.045; player.oil--;
@@ -1016,7 +1022,7 @@ function hurtEnemy(e, dmg, knock) {
   if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
-  e.dead = true; e.deadT = 0; lv.kills++; SFX.die(e.pos); if (!e.T.boss && Math.random() < 0.3) quip('pla', pick(Math.random() < 0.35 ? (player.w === 1 ? QUIPS.oil : player.w === 2 ? QUIPS.saus : QUIPS.bone) : QUIPS.kill));
+  e.dead = true; e.deadT = 0; lv.kills++; SFX.die(e.pos); if (!e.T.boss && Math.random() < 0.7) quip('pla', pick(Math.random() < 0.25 ? (player.w === 1 ? QUIPS.oil : player.w === 2 ? QUIPS.saus : QUIPS.bone) : QUIPS.kill));
   const y = (e.T.fly ? e.pos.y : 0) + e.h * 0.5, col = [0.5, 0.06, 0.05];
   burst(e.pos.x, y, e.pos.z, e.T.boss ? 120 : 34, { add: false, sp: e.T.boss ? 10 : 6, life: 1.4, s0: e.T.boss ? 0.5 : 0.28, s1: 0.15, col, grav: 14, up: 1.5 });
   if (e.burn > 0) burst(e.pos.x, y, e.pos.z, 20, { add: true, sp: 3, life: 0.6, s0: 0.9, s1: 0.2, col: [4, 1.6, 0.3], lift: 2 });
@@ -1216,7 +1222,7 @@ function shake(a) { shakeAmt = Math.min(1.2, shakeAmt + a); }
 function damagePlayer(d, from, knock = 0) {
   if (state !== 'playing' || player.hp <= 0 || d <= 0) return;
   if (QS.has('dios')) return;
-  player.hp -= d; player.hurtT = 0.35; if (Math.random() < 0.25) { if (Math.random() < 0.5) quip('pla', pick(QUIPS.hurt)); else { const n = lv.enemies.find(x => !x.dead && x.state !== 'idle'); if (n) quip(n.T.boss ? n.T.boss.split(',')[0] : n.T.name, n.T.boss ? pick(QUIPS.taunt) : pick(QUIPS.taunt)); } } SFX.hurt(); shake(0.2 + d / 60); rumble(0.6, 0.3, 150); setFace('😖', 0.6);
+  player.hp -= d; player.hurtT = 0.35; if (Math.random() < 0.3) { if (Math.random() < 0.6) quip('pla', pick(QUIPS.hurt)); else { const n = lv.enemies.find(x => !x.dead && x.state !== 'idle'); if (n) quip(n.T.boss ? n.T.boss.split(',')[0] : n.T.name, n.T.boss ? pick(QUIPS.taunt) : pick(QUIPS.taunt)); } } SFX.hurt(); shake(0.2 + d / 60); rumble(0.6, 0.3, 150); setFace('😖', 0.6);
   $('dmg').style.opacity = Math.min(1, 0.4 + d / 35);
   if (from && knock) { kbV.set(player.pos.x - from.x, 0, player.pos.z - from.z).normalize(); player.vel.addScaledVector(kbV, knock); }
   if (player.hp <= 0) { player.hp = 0; playerDie(); }
@@ -1257,13 +1263,36 @@ function updateHUD(dt) {
     $('kills').textContent = `☠ ${lv.kills}/${lv.total}`;
     if (lv.bossActive) $('bossbar').querySelector('.bfill').style.width = Math.max(0, lv.bossActive.hp / lv.bossActive.maxHp * 100) + '%';
   }
-  updateQuip(dt);
+  updateQuip(dt); drawMap(dt);
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('msg').style.opacity = 0; }
   const d = $('dmg'); if (+d.style.opacity > 0) d.style.opacity = Math.max(0, +d.style.opacity - dt * 1.8);
 }
 function toastMsg(html, t = 2) { $('msg').innerHTML = html; $('msg').style.opacity = 1; msgT = t; }
 let toastT = null; function toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 2500); }
 let crossT = 0; function crossHit() { $('cross').classList.add('hit'); crossT = 0.12; }
+
+// =================== MINIMAPA ===================
+const mapC = $('map'), mapG = mapC.getContext('2d'); let mapT = 0;
+function toggleMap() { mapC.classList.toggle('big'); mapT = 0; }
+mapC.addEventListener('pointerdown', e => { e.stopPropagation(); toggleMap(); });
+function drawMap(dt) {
+  mapT -= dt; if (mapT > 0 || !lv) return; mapT = 0.1;
+  const { W, D, grid } = lv; if (!lv.seen) lv.seen = new Uint8Array(W * D);
+  const pcx = Math.floor(player.pos.x / CELL), pcz = Math.floor(player.pos.z / CELL);
+  for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const x = pcx + dx, z = pcz + dz; if (x < 0 || z < 0 || x >= W || z >= D || lv.seen[z * W + x]) continue; const c = new THREE.Vector3((x + .5) * CELL, 0, (z + .5) * CELL); const tgt = grid[z * W + x] ? c.clone().lerp(player.pos, 0.55) : c; if (Math.hypot(dx, dz) <= 1.5 || lineOfSight(player.pos, tgt)) lv.seen[z * W + x] = 1; }
+  const S = mapC.width, big = mapC.classList.contains('big'), sc = big ? S / Math.max(W, D) : S / 11, ox = big ? (S - W * sc) / 2 : S / 2 - player.pos.x / CELL * sc, oz = big ? (S - D * sc) / 2 : S / 2 - player.pos.z / CELL * sc, g = mapG;
+  g.clearRect(0, 0, S, S);
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    if (!lv.seen[z * W + x]) continue; const v = grid[z * W + x];
+    g.fillStyle = v === 1 ? '#c99a3e' : v === 2 ? '#8a6a2e' : 'rgba(120,90,60,.55)'; g.fillRect(ox + x * sc, oz + z * sc, sc + 0.5, sc + 0.5);
+  }
+  const P = (x, z) => [ox + x / CELL * sc, oz + z / CELL * sc], seenAt = (x, z) => lv.seen[Math.floor(z / CELL) * W + Math.floor(x / CELL)];
+  for (const it of lv.items) { if (!seenAt(it.pos.x, it.pos.z)) continue; const [x, y] = P(it.pos.x, it.pos.z); g.fillStyle = it.weapon ? '#ffe14a' : it.kind === 'jamon' ? '#5cff7a' : '#ffa040'; g.beginPath(); g.arc(x, y, it.weapon ? 6 : 4, 0, 7); g.fill(); }
+  if (lv.exit && seenAt(lv.exit.pos.x, lv.exit.pos.z)) { const [x, y] = P(lv.exit.pos.x, lv.exit.pos.z); g.fillStyle = (!lv.boss || lv.bossDead) ? '#ffd040' : '#ff4030'; g.fillRect(x - 3, y - 8, 6, 16); g.fillRect(x - 8, y - 4, 16, 5); }
+  for (const e of lv.enemies) { if (e.dead || (!seenAt(e.pos.x, e.pos.z) && e.state === 'idle')) continue; if (!e.los && e.state === 'idle') continue; const [x, y] = P(e.pos.x, e.pos.z); g.fillStyle = e.T.boss ? '#ff2020' : '#ff5a4a'; g.beginPath(); g.arc(x, y, e.T.boss ? 8 : 4.5, 0, 7); g.fill(); }
+  const [px, py] = P(player.pos.x, player.pos.z), a = -player.yaw;
+  g.save(); g.translate(px, py); g.rotate(a); g.fillStyle = '#ffffff'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.closePath(); g.stroke(); g.fill(); g.restore();
+}
 
 // =================== CICLO PRINCIPAL ===================
 let state = 'boot', last = performance.now(), fpsAcc = 0, fpsN = 0, fpsChecked = false, titleT = 0;
