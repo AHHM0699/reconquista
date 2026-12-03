@@ -144,6 +144,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
       <button class="sec" id="bQual">Gráficos: Media</button>
       <button class="sec" id="bMus">Música: Sí</button>
       <button class="sec" id="bSens">Sensibilidad: 1.0</button>
+      <button class="sec" id="bDiff">Dificultad: Fácil</button>
     </div>
   </div>
   <div class="hint">Funciona con control Bluetooth (Xbox, PlayStation y genéricos), con pantalla táctil o con teclado y mouse.</div>
@@ -180,7 +181,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
 <div class="screen hidden" id="sDead">
   <h2 class="logo" style="color:#ff6a4a">HAS CAÍDO</h2>
   <p class="sub" id="deadTxt">Has caído en combate.</p>
-  <div class="btns"><button id="bRetry">↻ REINTENTAR</button><button id="bMenu2" class="sec">MENÚ PRINCIPAL</button></div>
+  <div class="btns"><button id="bRevive" class="hidden">⚔️ VOLVER CONTRA EL JEFE</button><button id="bRetry">↻ REINICIAR NIVEL</button><button id="bMenu2" class="sec">MENÚ PRINCIPAL</button></div>
 </div>
 
 <div class="screen hidden" id="sDone">
@@ -217,7 +218,13 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('rds_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('rds_' + k, JSON.stringify(v)); } catch (e) {} }
 };
+const DIFF = {
+  facil:   { name: 'Fácil', def: 0.4, atk: 1.7, cap: 5, wave: [15, 20], proj: 0.7, regen: 70 },
+  normal:  { name: 'Normal', def: 0.6, atk: 1.5, cap: 8, wave: [10, 14], proj: 0.85, regen: 40 },
+  dificil: { name: 'Difícil', def: 1.0, atk: 1.0, cap: 12, wave: [7, 10], proj: 1, regen: 0 }
+};
 const settings = {
+  diff: store.get('diff', 'facil'),
   quality: store.get('quality', isTouch ? 'media' : 'alta'),
   music: store.get('music', true),
   sens: store.get('sens', 1)
@@ -883,8 +890,8 @@ function spawnItem(kind, x, z) {
 // =================== OLEADAS ===================
 const WAVE_TYPES = [['esqueleto', 'esqueleto', 'murcielago', 'arquero'], ['esqueleto', 'murcielago', 'murcielago', 'arquero', 'brujo'], ['esqueleto', 'murcielago', 'arquero', 'brujo', 'brujo']];
 function spawnWave() {
-  const alive = lv.enemies.filter(e => !e.dead && !e.T.boss && e.state !== 'idle').length, cap = settings.quality === 'baja' ? 6 : 8;
-  lv.waveT = rand(10, 14) - levelIdx * 0.8; if (alive >= cap) return;
+  const alive = lv.enemies.filter(e => !e.dead && !e.T.boss && e.state !== 'idle').length, cap = Math.min(DF().cap, settings.quality === 'baja' ? 6 : 99);
+  lv.waveT = rand(DF().wave[0], DF().wave[1]) - levelIdx * 0.8; if (alive >= cap) return;
   const n = Math.min(cap - alive, 1 + Math.floor(Math.random() * 2) + Math.floor(levelIdx / 2)), types = WAVE_TYPES[levelIdx] || WAVE_TYPES[0];
   const cand = lv.floor.filter(([x, z]) => { const wx = (x + .5) * CELL, wz = (z + .5) * CELL, d = Math.hypot(wx - player.pos.x, wz - player.pos.z); return d > 16 && d < 40; });
   let made = 0;
@@ -1067,7 +1074,7 @@ function meleeHit() {
 
 // =================== ENEMIGOS: LÓGICA ===================
 function wake(e) { if (e.state !== 'idle') return; e.state = 'chase'; if (e.T.boss) { bossStart(e); } else { if (Math.random() < 0.6) SFX.alert(e.pos); if (Math.random() < 0.35) quip(e.T.name, pick(QUIPS.enemy)); } }
-function bossStart(e) { lv.bossActive = e; $('bossbar').classList.remove('hidden'); $('bossbar').querySelector('.bname').textContent = e.T.boss; SFX.roar(); bossMusic = true; shake(0.4); toastMsg('⚔️ ' + e.T.boss + ' ⚔️', 2.5); quip(e.T.boss.split(',')[0], BOSSQ[e.type], 3.5, true); }
+function bossStart(e) { lv.bossActive = e; lv.checkpoint = { x: player.pos.x, z: player.pos.z, yaw: player.yaw }; $('bossbar').classList.remove('hidden'); $('bossbar').querySelector('.bname').textContent = e.T.boss; SFX.roar(); bossMusic = true; shake(0.4); toastMsg('⚔️ ' + e.T.boss + ' ⚔️', 2.5); quip(e.T.boss.split(',')[0], BOSSQ[e.type], 3.5, true); }
 function hurtEnemy(e, dmg, knock) {
   if (e.dead) return; e.hp -= dmg * PLAYER_ATK; e.flashT = 0.12; if (knock && !e.T.boss) e.knock.add(knock); wake(e);
   if (Math.random() < 0.5) SFX.enemyHit(e.pos);
@@ -1096,7 +1103,7 @@ function enemyShoot(e, kind, dir, speed, opts = {}) {
   if (kind === 'nafta') { mesh(G.sph, PM.clay, 0, 0, 0, m, 0.18, 0.2, 0.18); const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff7a20, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); f.position.y = 0.22; f.scale.setScalar(0.6); m.add(f); }
   else { const L = kind === 'flecha' ? 0.8 : 1.8, th = kind === 'flecha' ? 0.015 : 0.035; mesh(G.cyl, PM.wood, 0, 0, 0, m, th, L, th); mesh(G.cone, PM.iron, 0, L / 2 + 0.06, 0, m, th * 3, 0.14, th * 3); if (kind === 'flecha') mesh(G.box, PM.feather, 0, -L / 2 + 0.08, 0, m, 0.08, 0.14, 0.005); }
   const o = e.pos.clone(); o.y = opts.y ?? e.h * 0.75; o.addScaledVector(dir, e.r + 0.3); m.position.copy(o); scene.add(m);
-  const v = dir.clone().multiplyScalar(speed); if (opts.vy !== undefined) v.y = opts.vy;
+  const v = dir.clone().multiplyScalar(kind === 'flecha' || kind === 'jabalina' ? speed * (opts.vy === undefined ? DF().proj : 1) : speed); if (opts.vy !== undefined) v.y = opts.vy;
   lv.projs.push({ kind, m, p: m.position, v, life: 5, r: kind === 'nafta' ? 0.2 : 0.12, friendly: false, dmg: opts.dmg ?? e.T.dmg, grav: opts.grav || 0 });
   if (kind === 'nafta') SFX.launch(); else nz(0.12, { type: 'bandpass', f0: 2500, f1: 900, q: 2, vol: 0.3 * volAt(e.pos) });
 }
@@ -1120,7 +1127,7 @@ function updateEnemies(dt) {
       e.atk -= dt;
       if (e.atk <= 0) {
         if (e.T.melee) { if (dist < e.T.range + e.r + 0.3) damagePlayer(e.T.dmg, e.pos); }
-        else if (e.type === 'arquero') enemyShoot(e, 'flecha', aimAt(e, 1.3, 0.2), 24);
+        else if (e.type === 'arquero') enemyShoot(e, 'flecha', aimAt(e, 1.3, settings.diff === 'dificil' ? 0.2 : 0), 24 * DF().proj);
         else if (e.type === 'brujo') lob(e, 'nafta', 12, 14, e.h * 0.85, e.T.dmg);
       }
     } else {
@@ -1271,12 +1278,14 @@ function updateProjectiles(dt) {
 // =================== JUGADOR: DAÑO / ITEMS ===================
 let shakeAmt = 0;
 function shake(a) { shakeAmt = Math.min(1.2, shakeAmt + a); }
-const PLAYER_DEF = 0.6, PLAYER_ATK = 1.5; // daño recibido x0.6, daño infligido x1.5
+const DF = () => DIFF[settings.diff] || DIFF.facil;
+let PLAYER_DEF = 0.4, PLAYER_ATK = 1.7; // se ajustan con la dificultad (applyDiff)
+function applyDiff() { PLAYER_DEF = DF().def; PLAYER_ATK = DF().atk; }
 function damagePlayer(d, from, knock = 0) {
   d = Math.max(1, Math.round(d * PLAYER_DEF));
   if (state !== 'playing' || player.hp <= 0 || d <= 0) return;
   if (QS.has('dios')) return;
-  player.hp -= d; player.hurtT = 0.35; if (Math.random() < 0.3) { if (Math.random() < 0.6) quip('pla', pick(QUIPS.hurt)); else { const n = lv.enemies.find(x => !x.dead && x.state !== 'idle'); if (n) quip(n.T.boss ? n.T.boss.split(',')[0] : n.T.name, n.T.boss ? pick(QUIPS.taunt) : pick(QUIPS.taunt)); } } SFX.hurt(); shake(0.2 + d / 60); rumble(0.6, 0.3, 150); setFace('😖', 0.6);
+  player.hp -= d; player.hurtT = 0.35; player.lastHit = lv.time; if (Math.random() < 0.3) { if (Math.random() < 0.6) quip('pla', pick(QUIPS.hurt)); else { const n = lv.enemies.find(x => !x.dead && x.state !== 'idle'); if (n) quip(n.T.boss ? n.T.boss.split(',')[0] : n.T.name, n.T.boss ? pick(QUIPS.taunt) : pick(QUIPS.taunt)); } } SFX.hurt(); shake(0.2 + d / 60); rumble(0.6, 0.3, 150); setFace('😖', 0.6);
   $('dmg').style.opacity = Math.min(1, 0.4 + d / 35);
   if (from && knock) { kbV.set(player.pos.x - from.x, 0, player.pos.z - from.z).normalize(); player.vel.addScaledVector(kbV, knock); }
   if (player.hp <= 0) { player.hp = 0; playerDie(); }
@@ -1381,6 +1390,7 @@ function update(dt) {
   updateEnemies(dt); updateProjectiles(dt); updateItems(dt);
   if (!lv.bossDead && lv.time > 3) { lv.waveT -= dt; if (lv.waveT <= 0) spawnWave(); }
   updateObjective(dt);
+  if (DF().regen && player.hp > 0 && player.hp < DF().regen && lv.time - (player.lastHit || -9) > 4) { player.hp = Math.min(DF().regen, player.hp + 6 * dt); }
   // ---- salida
   if (lv.exit) {
     const ex = lv.exit, open = !lv.boss || lv.bossDead; ex.beam.material.opacity = 0.18 + Math.sin(lv.time * 3) * 0.06; ex.ring.rotation.z += dt;
@@ -1470,7 +1480,18 @@ function playerDie() {
   state = 'dead'; setPlayingUI(false); bossMusic = false; if (AU.sizzle) AU.sizzle.gain.value = 0; if (document.pointerLockElement) document.exitPointerLock();
   const t = ['Has caído en combate. ¡Levántate, que la Reconquista no espera!', 'El enemigo celebra tu caída... por ahora.', 'Ocho siglos de guerra no se ganan en un día. ¡Otra vez!', 'Pelayo no se rindió en Covadonga. Tú tampoco.'];
   $('deadTxt').textContent = t[Math.floor(Math.random() * t.length)];
+  $('bRevive').classList.toggle('hidden', !lv.checkpoint);
   setTimeout(() => show('sDead'), 700); rumble(1, 1, 500);
+}
+function revive() {
+  const c = lv.checkpoint; if (!c) return restartLevel();
+  player.pos.set(c.x, 0, c.z); player.yaw = c.yaw; player.pitch = 0; player.vel.set(0, 0, 0); player.hp = 100; player.lastHit = lv.time;
+  if (player.has[1]) player.oil = Math.max(player.oil, 120); if (player.has[2]) player.saus = Math.max(player.saus, 10);
+  for (const e of lv.enemies) if (!e.dead && !e.T.boss && e.pos.distanceTo(player.pos) < 14) { e.dead = true; e.deadT = 0.5; if (e.g.parent) scene.remove(e.g); }
+  lv.projs.forEach(p => scene.remove(p.m)); lv.projs.length = 0; lv.oils.length = 0;
+  state = 'playing'; show(null); setPlayingUI(true); last = performance.now(); bossMusic = true; lastHud = '';
+  quip('pla', '¡Aún no he terminado contigo! ¡Santiago!', 2.5, true);
+  if (!isTouch && lastInput === 'mouse') canvas.requestPointerLock?.();
 }
 function levelComplete() {
   if (lv.done) return; lv.done = true; state = 'done'; setPlayingUI(false); SFX.win(); if (AU.sizzle) AU.sizzle.gain.value = 0; if (document.pointerLockElement) document.exitPointerLock();
@@ -1491,6 +1512,7 @@ function share() {
   else open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank');
 }
 function updateOptBtns() {
+  $('bDiff').textContent = 'Dificultad: ' + DF().name; applyDiff();
   const qn = { baja: 'Baja', media: 'Media', alta: 'Alta' }[settings.quality];
   $('bQual').textContent = 'Gráficos: ' + qn; $('bMus').textContent = $('bMus2').textContent = 'Música: ' + (settings.music ? 'Sí' : 'No');
   $('bSens').textContent = $('bSens2').textContent = 'Sensibilidad: ' + settings.sens.toFixed(1);
@@ -1502,7 +1524,8 @@ $('bCtl').onclick = () => show('sCtl'); $('bCtlBack').onclick = () => show('sTit
 $('bQual').onclick = () => { const o = ['baja', 'media', 'alta']; settings.quality = o[(o.indexOf(settings.quality) + 1) % 3]; store.set('quality', settings.quality); fpsChecked = true; applyQuality(); updateOptBtns(); };
 $('bMus').onclick = $('bMus2').onclick = () => { auInit(); setMusic(!settings.music); updateOptBtns(); };
 $('bSens').onclick = $('bSens2').onclick = () => { const o = [0.5, 0.75, 1, 1.25, 1.5, 2]; settings.sens = o[(o.indexOf(settings.sens) + 1) % o.length] ?? 1; store.set('sens', settings.sens); updateOptBtns(); };
-$('bResume').onclick = resumeGame; $('bRestart').onclick = restartLevel; $('bRetry').onclick = restartLevel;
+$('bDiff').onclick = () => { const o = ['facil', 'normal', 'dificil']; settings.diff = o[(o.indexOf(settings.diff) + 1) % 3]; store.set('diff', settings.diff); updateOptBtns(); };
+$('bResume').onclick = resumeGame; $('bRestart').onclick = restartLevel; $('bRetry').onclick = restartLevel; $('bRevive').onclick = revive;
 $('bMenu').onclick = $('bMenu2').onclick = $('bMenu3').onclick = goTitle;
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); AU.ctx?.suspend(); } else if (AU.ctx && state !== 'boot') AU.ctx.resume(); });
 
