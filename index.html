@@ -848,7 +848,7 @@ function buildLevel(idx) {
     const e = spawnEnemy(type, (x + .5) * CELL, (z + .5) * CELL, diff);
     if (ch === 'B') lv.boss = e;
   });
-  lv.total = lv.enemies.length; lv.floor = []; for (let z = 1; z < D - 1; z++) for (let x = 1; x < W - 1; x++) if (grid[z * W + x] === 0) lv.floor.push([x, z]); lv.waveT = 5; lv.streak = 0; lv.lastKill = -9; lv.objFlow = new Float32Array(W * D); lv.objT = 0;
+  lv.total = lv.enemies.length; lv.floor = []; for (let z = 1; z < D - 1; z++) for (let x = 1; x < W - 1; x++) if (grid[z * W + x] === 0) lv.floor.push([x, z]); lv.waveT = 12; lv.streak = 0; lv.lastKill = -9; lv.objFlow = new Float32Array(W * D); lv.objT = 0;
   // Jugador
   player.pos.set((start[0] + .5) * CELL, 0, (start[1] + .5) * CELL); player.vel.set(0, 0, 0);
   // mirar hacia el espacio más abierto
@@ -883,9 +883,9 @@ function spawnItem(kind, x, z) {
 // =================== OLEADAS ===================
 const WAVE_TYPES = [['esqueleto', 'esqueleto', 'murcielago', 'arquero'], ['esqueleto', 'murcielago', 'murcielago', 'arquero', 'brujo'], ['esqueleto', 'murcielago', 'arquero', 'brujo', 'brujo']];
 function spawnWave() {
-  const alive = lv.enemies.filter(e => !e.dead && !e.T.boss && e.state !== 'idle').length, cap = settings.quality === 'baja' ? 9 : 13;
-  lv.waveT = rand(6, 9) - levelIdx * 0.8; if (alive >= cap) return;
-  const n = Math.min(cap - alive, 2 + Math.floor(Math.random() * 2) + levelIdx), types = WAVE_TYPES[levelIdx] || WAVE_TYPES[0];
+  const alive = lv.enemies.filter(e => !e.dead && !e.T.boss && e.state !== 'idle').length, cap = settings.quality === 'baja' ? 6 : 8;
+  lv.waveT = rand(10, 14) - levelIdx * 0.8; if (alive >= cap) return;
+  const n = Math.min(cap - alive, 1 + Math.floor(Math.random() * 2) + Math.floor(levelIdx / 2)), types = WAVE_TYPES[levelIdx] || WAVE_TYPES[0];
   const cand = lv.floor.filter(([x, z]) => { const wx = (x + .5) * CELL, wz = (z + .5) * CELL, d = Math.hypot(wx - player.pos.x, wz - player.pos.z); return d > 16 && d < 40; });
   let made = 0;
   for (let k = 0; k < 30 && made < n && cand.length; k++) {
@@ -1069,7 +1069,7 @@ function meleeHit() {
 function wake(e) { if (e.state !== 'idle') return; e.state = 'chase'; if (e.T.boss) { bossStart(e); } else { if (Math.random() < 0.6) SFX.alert(e.pos); if (Math.random() < 0.35) quip(e.T.name, pick(QUIPS.enemy)); } }
 function bossStart(e) { lv.bossActive = e; $('bossbar').classList.remove('hidden'); $('bossbar').querySelector('.bname').textContent = e.T.boss; SFX.roar(); bossMusic = true; shake(0.4); toastMsg('⚔️ ' + e.T.boss + ' ⚔️', 2.5); quip(e.T.boss.split(',')[0], BOSSQ[e.type], 3.5, true); }
 function hurtEnemy(e, dmg, knock) {
-  if (e.dead) return; e.hp -= dmg; e.flashT = 0.12; if (knock && !e.T.boss) e.knock.add(knock); wake(e);
+  if (e.dead) return; e.hp -= dmg * PLAYER_ATK; e.flashT = 0.12; if (knock && !e.T.boss) e.knock.add(knock); wake(e);
   if (Math.random() < 0.5) SFX.enemyHit(e.pos);
   if (e.hp <= 0) killEnemy(e);
 }
@@ -1110,7 +1110,7 @@ function updateEnemies(dt) {
     if (e.dead) { e.deadT += dt; const k = Math.min(1, e.deadT / 0.5); e.g.scale.setScalar((e.T.scale || 1) * (1 - k * 0.9)); e.g.rotation.z = k * 1.2; if (e.T.fly) e.pos.y = Math.max(0.2, e.pos.y - dt * 4); if (e.deadT > 0.5 && e.g.parent) scene.remove(e.g); continue; }
     // efectos
     if (e.flashT > 0) { e.flashT -= dt; const on = e.flashT > 0; e.mats.forEach(m => { m.emissive.setHex(on ? 0xffffff : 0); m.emissiveIntensity = on ? 0.8 : 1; }); }
-    if (e.burn > 0) { e.burn -= dt; e.hp -= 13 * dt; if (Math.random() < dt * 30) fire.spawn(e.pos.x + rand(-e.r, e.r), (e.T.fly ? e.pos.y : 0) + rand(0.2, e.h), e.pos.z + rand(-e.r, e.r), 0, rand(1.5, 3), 0, 0.5, 0.7, 0.1, 4, 1.5, 0.3); if (e.hp <= 0) { killEnemy(e); continue; } }
+    if (e.burn > 0) { e.burn -= dt; e.hp -= 13 * PLAYER_ATK * dt; if (Math.random() < dt * 30) fire.spawn(e.pos.x + rand(-e.r, e.r), (e.T.fly ? e.pos.y : 0) + rand(0.2, e.h), e.pos.z + rand(-e.r, e.r), 0, rand(1.5, 3), 0, 0.5, 0.7, 0.1, 4, 1.5, 0.3); if (e.hp <= 0) { killEnemy(e); continue; } }
     const toP = toPv.subVectors(player.pos, e.pos); toP.y = 0; const dist = toP.length(); toP.normalize();
     e.losT -= dt; if (e.losT <= 0) { e.los = dist < 40 && lineOfSight(e.pos, player.pos); e.losT = 0.2 + Math.random() * 0.1; }
     if (e.state === 'idle') { if ((e.los && dist < 32) || dist < 13) wake(e); animEnemy(e, dt, 0); idleBob(e); continue; }
@@ -1271,7 +1271,9 @@ function updateProjectiles(dt) {
 // =================== JUGADOR: DAÑO / ITEMS ===================
 let shakeAmt = 0;
 function shake(a) { shakeAmt = Math.min(1.2, shakeAmt + a); }
+const PLAYER_DEF = 0.6, PLAYER_ATK = 1.5; // daño recibido x0.6, daño infligido x1.5
 function damagePlayer(d, from, knock = 0) {
+  d = Math.max(1, Math.round(d * PLAYER_DEF));
   if (state !== 'playing' || player.hp <= 0 || d <= 0) return;
   if (QS.has('dios')) return;
   player.hp -= d; player.hurtT = 0.35; if (Math.random() < 0.3) { if (Math.random() < 0.6) quip('pla', pick(QUIPS.hurt)); else { const n = lv.enemies.find(x => !x.dead && x.state !== 'idle'); if (n) quip(n.T.boss ? n.T.boss.split(',')[0] : n.T.name, n.T.boss ? pick(QUIPS.taunt) : pick(QUIPS.taunt)); } } SFX.hurt(); shake(0.2 + d / 60); rumble(0.6, 0.3, 150); setFace('😖', 0.6);
@@ -1286,7 +1288,7 @@ function updateItems(dt) {
     if (Math.hypot(it.pos.x - player.pos.x, it.pos.z - player.pos.z) > 1.3) continue;
     let ok = true, msg = '';
     switch (it.kind) {
-      case 'jamon': if (player.hp >= 100) ok = false; else { player.hp = Math.min(100, player.hp + 25); msg = '+25 Salud — Bálsamo de los monjes'; flashHeal(); } break;
+      case 'jamon': if (player.hp >= 100) ok = false; else { player.hp = Math.min(100, player.hp + 35); msg = '+35 Salud — Bálsamo de los monjes'; flashHeal(); } break;
       case 'aceite': if (!player.has[1] || player.oil >= WEAPONS[1].max) ok = false; else { player.oil = Math.min(WEAPONS[1].max, player.oil + 60); msg = '+60 Aceite de bacon'; } break;
       case 'salch': if (!player.has[2] || player.saus >= WEAPONS[2].max) ok = false; else { player.saus = Math.min(WEAPONS[2].max, player.saus + 6); msg = '+6 Salchichas explosivas'; } break;
       case 'armaAceite': player.has[1] = true; player.oil = Math.max(player.oil, 120); selectWeapon(1); msg = '¡ACEITE DE BACON!<br><small>Chorro hirviendo que quema al enemigo · Arma 2</small>'; SFX.weapon(); break;
