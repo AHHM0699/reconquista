@@ -7,3 +7,7 @@ Jugar: https://ahhm0699.github.io/reconquista/
 Controles: mando Bluetooth, pantalla táctil o teclado + mouse.
 
 Texturas de escenario: Poly Haven (polyhaven.com), licencia CC0.
+Modelos 3D (vasija, cántaro, caja, barriles, farol, sable, maza, portón): Poly Haven, licencia CC0.
+
+12 capítulos (722–1492): Covadonga, Clavijo, Simancas, Toledo, Sagrajas, Valencia, Almería, Las Navas, Córdoba, Sevilla, El Salado y Granada.
+Para editar niveles: `python3 niveles.py` (mapas e historia). Para regenerar voces: `python3 generar_voces.py`.

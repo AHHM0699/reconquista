@@ -19,7 +19,8 @@ for m in re.finditer(r"quip\(([^;]*)", s):
     call = m.group(1); ls = [x for x in lits(call) if x.startswith(('¡', '¿'))]
     if call.startswith("'pla'"): P |= set(ls)
     elif 'boss' in call.split(',')[0]: B |= set(ls)
-    elif call.startswith('e.T.name'): E |= set(ls)
+    else: E |= set(ls)
+P |= set(re.findall(r'"cry": "(.*?)"', s))
 VOICES = {'p': ('Reed (Español (España))', 185), 'e': ('Rocko (Español (España))', 190), 'b': ('Grandpa (Español (España))', 170)}
 keys = []
 for spk, texts in (('p', P), ('e', E), ('b', B)):

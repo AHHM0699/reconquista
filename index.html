@@ -65,6 +65,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #tFire{right:max(28px,env(safe-area-inset-right));bottom:max(36px,env(safe-area-inset-bottom));width:92px;height:92px;font-size:34px}
 #tFire.on{background:rgba(242,120,40,.55)}
 #tWeap{right:max(132px,calc(env(safe-area-inset-right) + 104px));bottom:max(40px,env(safe-area-inset-bottom));width:60px;height:60px;font-size:24px}
+#tJump{right:max(40px,calc(env(safe-area-inset-right) + 12px));bottom:max(140px,calc(env(safe-area-inset-bottom) + 104px));width:64px;height:64px;font-size:26px}
 #tPause{right:max(16px,env(safe-area-inset-right));top:max(44px,env(safe-area-inset-top));width:44px;height:44px;font-size:16px}
 /* Screens */
 .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:20px;text-align:center;background:radial-gradient(ellipse at center,rgba(20,10,5,.35),rgba(10,5,2,.88));overflow-y:auto}
@@ -77,6 +78,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font-family:Cinzel,serif;font-weight:700;font-size:clamp(14px,2vw,18px);letter-spacing:.06em;color:#2a1608;background:linear-gradient(#ffe6a3,#e7b347 60%,#b97d22);border:2px solid #5a3410;border-radius:12px;padding:10px 26px;min-width:240px;cursor:pointer;box-shadow:0 4px 0 #5a3410,0 8px 20px rgba(0,0,0,.6);transition:transform .08s}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 #5a3410}
 button.sec{background:linear-gradient(#5b3a22,#3a2414);color:var(--oro2);border-color:#a8792e;min-width:0;font-size:clamp(12px,1.6vw,15px);padding:8px 14px}
+#selList button{min-width:0;text-align:left;font-size:13px;padding:9px 12px}
+#selList button small{display:block;font-family:Georgia,serif;font-weight:400;font-size:11px;opacity:.8}
+#selList button.lock{filter:grayscale(1);opacity:.45}
 button.wpp{background:linear-gradient(#5cf08a,#25d366 60%,#128c4a);border-color:#0b4d28;color:#04210f;box-shadow:0 4px 0 #0b4d28,0 8px 20px rgba(0,0,0,.6)}
 button.focus{outline:3px solid #fff;outline-offset:3px}
 .parch{max-width:720px;background:linear-gradient(#f3e1b5,#e2c68a);color:#2b1a0c;border-radius:6px;padding:22px 26px;box-shadow:0 10px 40px #000,inset 0 0 40px rgba(120,70,20,.45);text-align:left;font-size:clamp(14px,2vw,18px);line-height:1.5;font-family:Georgia,serif;min-height:120px}
@@ -107,7 +111,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
 <body>
 <canvas id="c"></canvas>
 <div id="vignette"></div>
-<div id="dmg"></div><div id="heal"></div>
+<div id="dmg"></div><div id="heal"></div><div id="flashW" style="position:fixed;inset:0;pointer-events:none;background:#fff8e0;opacity:0;transition:opacity 1.5s"></div>
 
 <div id="hud" class="hidden">
   <div id="topbar"><div id="lvname"></div><div id="kills"></div></div>
@@ -129,6 +133,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
   <div id="joy"><div id="joyK"></div></div>
   <div class="tbtn" id="tFire">🔥</div>
   <div class="tbtn" id="tWeap">🔄</div>
+  <div class="tbtn" id="tJump">⤒</div>
   <div class="tbtn" id="tPause">❚❚</div>
 </div>
 
@@ -138,6 +143,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
   <div class="btns">
     <button id="bPlay">⚔️ NUEVA PARTIDA</button>
     <button id="bCont" class="hidden">▶ CONTINUAR</button>
+    <button id="bSel">📜 CAPÍTULOS</button>
     <button id="bShare" class="wpp">📲 COMPARTIR POR WHATSAPP</button>
     <div class="btnrow">
       <button class="sec" id="bCtl">🎮 Controles</button>
@@ -153,16 +159,21 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
 <div class="screen hidden" id="sCtl">
   <h2 class="logo" style="font-size:clamp(22px,4vw,40px)">CONTROLES</h2>
   <div class="ctl">
-    <div><h3>🎮 Control</h3><p>Stick izq.: moverse</p><p>Stick der.: mirar</p><p>RT / R2 / A: atacar</p><p>LB · RB · Y · cruceta: cambiar arma</p><p>Start: pausa · Select/View: mapa</p></div>
-    <div><h3>📱 Celular</h3><p>Lado izquierdo: joystick para caminar</p><p>Lado derecho: desliza para mirar</p><p>🔥: atacar (deslízalo para apuntar)</p><p>🔄: cambiar arma</p><p>Toca el mapa para agrandarlo</p><p>Gira el celular en horizontal</p></div>
-    <div><h3>⌨️ Teclado</h3><p>WASD: moverse · Mouse: mirar</p><p>Clic: atacar</p><p>1 2 3 / rueda: cambiar arma</p><p>M: mapa · Esc: pausa</p></div>
+    <div><h3>🎮 Control</h3><p>Stick izq.: moverse</p><p>Stick der.: mirar</p><p>RT / R2: atacar · A: saltar</p><p>LB · RB · Y · cruceta: cambiar arma</p><p>Start: pausa · Select/View: mapa</p></div>
+    <div><h3>📱 Celular</h3><p>Lado izquierdo: joystick para caminar</p><p>Lado derecho: desliza para mirar</p><p>🔥: atacar (deslízalo para apuntar)</p><p>🔄: cambiar arma · ⤒: saltar</p><p>Toca el mapa para agrandarlo</p><p>Gira el celular en horizontal</p></div>
+    <div><h3>⌨️ Teclado</h3><p>WASD: moverse · Mouse: mirar</p><p>Clic o F: atacar · Espacio: saltar</p><p>1 2 3 / rueda: cambiar arma</p><p>M: mapa · Esc: pausa</p></div>
     <div><h3>🍖 Arsenal</h3><p><b>1 · Hueso de Jamón:</b> golpe cuerpo a cuerpo, infinito</p><p><b>2 · Aceite de Bacon:</b> chorro hirviendo que quema</p><p><b>3 · Salchichas Explosivas:</b> rebotan y revientan en área</p></div>
   </div>
   <button id="bCtlBack">VOLVER</button>
 </div>
 
+<div class="screen hidden" id="sSel">
+  <h2 class="logo" style="font-size:clamp(22px,4vw,40px)">CAPÍTULOS</h2>
+  <div id="selList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;max-width:900px;width:100%;margin:14px 0"></div>
+  <button id="bSelBack" class="sec">VOLVER</button>
+</div>
 <div class="screen solid hidden" id="sStory">
-  <div class="parch"><h2 id="stTitle"></h2><div id="stText"></div></div>
+  <div class="parch"><h2 id="stTitle"></h2><div id="stMode" style="text-align:center;font-family:Cinzel,serif;font-weight:700;color:#7a1f10;margin:-4px 0 10px;letter-spacing:.08em"></div><div id="stText"></div></div>
   <div style="height:18px"></div>
   <button id="bStory">¡A LA CARGA!</button>
 </div>
@@ -211,6 +222,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // =================== UTILIDADES ===================
 const $ = id => document.getElementById(id);
@@ -240,106 +252,470 @@ const CELL = 4;
 // =================== MAPAS ===================
 //MAPS_START
 const LEVELS = [
-  {
-    name: 'I · COVADONGA (722)', theme: 'cave', boss: 'golem',
-    title: 'Capítulo I — Covadonga, año 722',
-    story: 'Año 722. Hace once años que el ejército musulmán del califato omeya cruzó el estrecho de Gibraltar. El reino cristiano visigodo cayó en Guadalete y casi toda Hispania está bajo dominio islámico.<br><br>En las montañas de Asturias resiste un puñado de cristianos liderados por <b>Don Pelayo</b>. Se han refugiado en la <b>cueva de Covadonga</b>, consagrada a la Virgen María. El general <b>Alqama</b> sube por el valle con sus tropas para aplastar la última resistencia cristiana.<br><br>Tú eres el campeón de Pelayo. Defiende la Santa Cueva, derrota a Alqama y enciende la chispa de la <b>Reconquista</b>.',
-    map: [
-      "##############################",
-      "#P.....#..........#..........#",
-      "#......#..e....e..#...e...a..#",
-      "#..O...............b.........#",
-      "#......#..........#..........#",
-      "###..###...e..h...####..######",
-      "#..........#####.............#",
-      "#..e....a..#...#....e....o...#",
-      "#..........#...#.............#",
-      "#....h.....##.##..a....b.....#",
-      "######..####...######..#######",
-      "#..............e.............#",
-      "#..C...e..C........C..e...C..#",
-      "#....s.............o.........#",
-      "#..C...a..C....S...C..a...C..#",
-      "#........e.............e.....#",
-      "#####..########..########..###",
-      "#............................#",
-      "#..C.....C.....C.....C....C..#",
-      "#..h.......................s.#",
-      "#.......e.....B......e.......#",
-      "#..o.......................h.#",
-      "#..C.....C.....C.....C....C..#",
-      "#.............E..............#",
-      "##############################"
-    ]
+ {
+  "name": "I · COVADONGA (722)",
+  "theme": "cave",
+  "boss": "golem",
+  "title": "Capítulo I — Covadonga, año 722",
+  "story": "Año 722. Hace once años que el ejército musulmán del califato omeya cruzó el estrecho de Gibraltar. El reino cristiano visigodo cayó en Guadalete y casi toda Hispania está bajo dominio islámico.<br><br>En las montañas de Asturias resiste un puñado de cristianos liderados por <b>Don Pelayo</b>. Se han refugiado en la <b>cueva de Covadonga</b>, consagrada a la Virgen María. El general <b>Alqama</b> sube por el valle con sus tropas para aplastar la última resistencia cristiana.<br><br>Tú eres el campeón de Pelayo. Defiende la Santa Cueva, derrota a Alqama y enciende la chispa de la <b>Reconquista</b>.",
+  "map": [
+   "##############################",
+   "#P.....#..........#..........#",
+   "#......#..e....e..#...e...a..#",
+   "#..O...............b.........#",
+   "#......#..........#..........#",
+   "###..###...e..h...####..######",
+   "#..........#####.............#",
+   "#..e....a..#...#....e....o...#",
+   "#..........#...#.............#",
+   "#....h.....##.##..a....b.....#",
+   "######..####...######..#######",
+   "#..............e.............#",
+   "#..C...e..C........C..e...C..#",
+   "#....s.............o.........#",
+   "#..C...a..C....S...C..a...C..#",
+   "#........e.............e.....#",
+   "#####..########..########..###",
+   "#............................#",
+   "#..C.....C.....C.....C....C..#",
+   "#..h.......................s.#",
+   "#.......e.....B......e.......#",
+   "#..o.......................h.#",
+   "#..C.....C.....C.....C....C..#",
+   "#.............E..............#",
+   "##############################"
+  ],
+  "mode": "combate",
+  "cry": "¡Por Pelayo y por la Virgen de Covadonga!",
+  "waves": [
+   "esqueleto",
+   "esqueleto",
+   "murcielago",
+   "arquero"
+  ]
+ },
+ {
+  "name": "II · CLAVIJO (844)",
+  "theme": "field",
+  "mode": "supervivencia",
+  "time": 110,
+  "after": "santiago",
+  "title": "Capítulo II — Clavijo, año 844",
+  "story": "Año 844. El emir de Córdoba exige a los cristianos el humillante <b>tributo de las cien doncellas</b>. El rey <b>Ramiro I de Asturias</b> se niega y sale a batallar cerca de Clavijo, en La Rioja.<br><br>La primera jornada es un desastre: los musulmanes son muchos más. Esa noche, cuenta la leyenda, el rey sueña con el apóstol <b>Santiago</b>, que le promete la victoria.<br><br><b>Resiste en el campo hasta que aparezca Santiago.</b> No hay jefe: solo oleadas que no paran.",
+  "cry": "¡Aguantad! ¡Santiago vendrá en nuestra ayuda!",
+  "waves": [
+   "esqueleto",
+   "murcielago",
+   "arquero"
+  ],
+  "map": [
+   "############################",
+   "#..........................#",
+   "#..C.......e........C......#",
+   "#......a...........e.......#",
+   "#..........................#",
+   "#....C...........C.....a...#",
+   "#..e.......................#",
+   "#.........h......o.........#",
+   "#...........P..............#",
+   "#....s.................h...#",
+   "#..........................#",
+   "#..C........C........C.....#",
+   "#......e...........e.......#",
+   "#..........................#",
+   "#.....o.........s......C...#",
+   "#..........................#",
+   "#....a..........e..........#",
+   "#..C..........E.........C..#",
+   "############################"
+  ]
+ },
+ {
+  "name": "III · SIMANCAS (939)",
+  "theme": "night",
+  "mode": "sigilo",
+  "collect": {
+   "need": 3,
+   "name": "carta",
+   "plural": "cartas del califa",
+   "verb": "Roba"
   },
-  {
-    name: 'II · LAS NAVAS DE TOLOSA (1212)', theme: 'field', boss: 'caballero',
-    title: 'Capítulo II — Las Navas de Tolosa, año 1212',
-    story: 'Año 1212. Cinco siglos de guerra. El califa almohade <b>Muhammad al-Nasir</b>, el «Miramamolín», ha cruzado desde África con un ejército inmenso para la yihad contra los reinos cristianos.<br><br>El papa <b>Inocencio III</b> proclama cruzada. Por primera vez se unen <b>Alfonso VIII de Castilla</b>, <b>Pedro II de Aragón</b> y <b>Sancho VII de Navarra</b>, junto a las órdenes de Santiago, Calatrava y el Temple.<br><br>En la llanura de Las Navas, la <b>Guardia Negra</b> del califa protege su tienda encadenada. Rompe sus filas y derrota a su comandante. Cuidado: embiste como un toro, pero si choca contra un muro quedará aturdido.',
-    map: [
-      "################################",
-      "#P.....#.........#.............#",
-      "#......#..e...e..#....a....a...#",
-      "#..s......................C....#",
-      "#......#.........#.............#",
-      "###.####..a......####.####..e..#",
-      "#.........C...C..#.......#.....#",
-      "#..e..........b..#...h...#..b..#",
-      "#........e.......#.......#.....#",
-      "#..o.....######..###.#####.....#",
-      "#........#....#.......e......o.#",
-      "######.###.h..#...a.......######",
-      "#.........#...#.......e...#....#",
-      "#..a...e..##.###..........#.s..#",
-      "#.................C...C.....e..#",
-      "#..b...h..#...#...........#....#",
-      "####.######...######.#######.###",
-      "#..............................#",
-      "#...C.....C.....C.....C.....C..#",
-      "#..o...........................#",
-      "#..e.....a.......B.......a..e..#",
-      "#...........................h..#",
-      "#...C.....C.....C.....C.....C..#",
-      "#..............E...............#",
-      "################################"
-    ]
+  "title": "Capítulo III — Simancas, año 939",
+  "story": "Año 939. El califa <b>Abderramán III</b>, el soberano musulmán más poderoso de su tiempo, marcha hacia el norte con un ejército enorme. Ramiro II de León lo espera junto a Simancas.<br><br>La noche antes de la batalla te infiltras en el campamento califal. <b>Roba las 3 cartas</b> con los planes de ataque sin que te descubran.<br><br><b>Sigilo:</b> los guardias solo te ven si estás delante de ellos y cerca. Si atacas con el hueso a uno que no te ha visto, cae de un golpe. Si te descubren, sonará la alarma y llegarán refuerzos.",
+  "cry": "Silencio... que no me oigan.",
+  "waves": [
+   "esqueleto",
+   "murcielago",
+   "arquero"
+  ],
+  "map": [
+   "##############################",
+   "#P...........#...............#",
+   "#.....##.....#....##....e....#",
+   "#.....##..e.......##.........#",
+   "#..........................d.#",
+   "#..##....##.......##....##...#",
+   "#..##.e..##...a...##....##.e.#",
+   "#............................#",
+   "####...##......##.....##.....#",
+   "#..d...##..e...##..e..##.....#",
+   "#............................#",
+   "#...e....##........##....a...#",
+   "#........##...e....##........#",
+   "#............................#",
+   "#..##..........##.......##...#",
+   "#..##...a......##...d...##...#",
+   "#.......................e....#",
+   "#.......e..........E.........#",
+   "##############################"
+  ]
+ },
+ {
+  "name": "IV · TOLEDO (1085)",
+  "theme": "toledo",
+  "mode": "llaves",
+  "title": "Capítulo IV — Toledo, año 1085",
+  "story": "Año 1085. <b>Alfonso VI de León y Castilla</b> pone sitio a Toledo, la antigua capital visigoda, en manos de la taifa musulmana. La ciudad está cerrada con portones reforzados.<br><br><b>Busca las tres llaves</b> — de bronce, de plata y de oro — para abrir los portones uno a uno hasta llegar al estandarte.<br><br>La flecha y el mapa te indican siempre la siguiente llave o el portón que puedes abrir.",
+  "cry": "¡Toledo volverá a ser cristiana! ¡A por las llaves!",
+  "waves": [
+   "esqueleto",
+   "arquero",
+   "murcielago",
+   "brujo"
+  ],
+  "map": [
+   "##############################",
+   "#P.....#.........#...........#",
+   "#......#...e.....#.....a.....#",
+   "#..e...#.........#...........#",
+   "#......X....h....Y.....3.....#",
+   "#..1...#.........#...........#",
+   "#......#....a....#..e........#",
+   "#..h...#.........#........e..#",
+   "########.........#####Z#######",
+   "#......#....e....#...........#",
+   "#..s.......2.....#...e....h..#",
+   "#......#.........#...........#",
+   "#..e...#....o....#.....a.....#",
+   "#......#.........#...........#",
+   "#......#.........#....E......#",
+   "##############################"
+  ]
+ },
+ {
+  "name": "V · SAGRAJAS (1086)",
+  "theme": "field",
+  "mode": "carrera",
+  "time": 120,
+  "title": "Capítulo V — Sagrajas, año 1086",
+  "story": "Año 1086. Tras la caída de Toledo, los reinos musulmanes de taifas piden ayuda a los <b>almorávides</b> del norte de África. Su emir, <b>Yusuf ibn Tasufin</b>, cruza el estrecho y derrota a Alfonso VI en Sagrajas, cerca de Badajoz.<br><br>El rey está herido y el ejército cristiano se retira. <b>Tienes 2 minutos para escapar</b> hasta el estandarte antes de que te rodeen.<br><br>No te pares a pelear con todos: ¡corre!",
+  "cry": "¡Retirada! ¡Proteged al rey y corred!",
+  "waves": [
+   "murcielago",
+   "murcielago",
+   "esqueleto",
+   "arquero"
+  ],
+  "map": [
+   "##################################",
+   "#P.......#..........#............#",
+   "#........#....e.....#.....a......#",
+   "#...e....#..........#............#",
+   "#........#....##....#....##......#",
+   "#...........a##..........##..e...#",
+   "#.............................s..#",
+   "######..###########..#########...#",
+   "#..........h.........#...........#",
+   "#...e.........a......#....e......#",
+   "#....................#...........#",
+   "#...##########......##....##.....#",
+   "#...#.......o#.................e.#",
+   "#...#..e.....#......e............#",
+   "#...#........###########.....#####",
+   "#...................a........#..E#",
+   "#.......e.....................h..#",
+   "##################################"
+  ]
+ },
+ {
+  "name": "VI · VALENCIA (1094)",
+  "theme": "toledo",
+  "mode": "combate",
+  "boss": "caudillo",
+  "title": "Capítulo VI — Valencia, año 1094",
+  "story": "Año 1094. <b>Rodrigo Díaz de Vivar, el Cid Campeador</b>, ha conquistado Valencia tras un largo asedio. Pero un gran ejército almorávide llega para recuperarla.<br><br>Eres uno de los caballeros del Cid. Recorre las calles, rompe el cerco y derrota al <b>Caudillo almorávide</b>, que lucha con lanza y embiste sin miedo.<br><br>Si choca contra un muro quedará aturdido: es tu momento.",
+  "cry": "¡Por el Cid Campeador! ¡Valencia es nuestra!",
+  "waves": [
+   "esqueleto",
+   "murcielago",
+   "arquero",
+   "brujo"
+  ],
+  "map": [
+   "##############################",
+   "#P.....#.......#.............#",
+   "#......#...e...#....a....e...#",
+   "#..e........................o#",
+   "#......#.......#.............#",
+   "###.####..a....####..######..#",
+   "#.........#####.......#......#",
+   "#..h...e..#...#...e...#..s...#",
+   "#.........#...#.......#......#",
+   "#####..####...####..###..#####",
+   "#............................#",
+   "#..C...e....C....e....C...a..#",
+   "#...........................h#",
+   "######..############..########",
+   "#............................#",
+   "#..C.....C.....C.....C....C..#",
+   "#..o.....e.....B.....e.....h.#",
+   "#............................#",
+   "#..C.....C.....C.....C....C..#",
+   "#.............E..............#",
+   "##############################"
+  ]
+ },
+ {
+  "name": "VII · ALMERÍA (1147)",
+  "theme": "castle",
+  "mode": "palancas",
+  "order": [
+   2,
+   0,
+   1
+  ],
+  "title": "Capítulo VII — Almería, año 1147",
+  "story": "Año 1147. <b>Alfonso VII</b>, «el Emperador», ataca Almería, el gran puerto musulmán de al-Ándalus, con ayuda de las flotas de Génova y Barcelona.<br><br>Dentro de la alcazaba, un rastrillo de hierro cierra el paso al estandarte. Se abre con <b>tres palancas que hay que mover en orden: I, II y III</b>. Cada palanca tiene su número encima.<br><br>Si te equivocas de orden, las palancas vuelven a su sitio... y llegan guardias.",
+  "cry": "¡Por el Emperador! ¡A abrir esa alcazaba!",
+  "waves": [
+   "esqueleto",
+   "arquero",
+   "brujo",
+   "murcielago"
+  ],
+  "map": [
+   "##############################",
+   "#P.......#..........#........#",
+   "#........#....e.....#...L....#",
+   "#..e.........................#",
+   "#........#..........#........#",
+   "####..####...a......####..####",
+   "#........#..........#........#",
+   "#..L.....#....h.....#....e...#",
+   "#...........e................#",
+   "#..e.....#..........#...a....#",
+   "####..########..#########..###",
+   "#............................#",
+   "#...e......L...........o.....#",
+   "#............................#",
+   "##############GG##############",
+   "#............................#",
+   "#...a........E.........e..h..#",
+   "##############################"
+  ]
+ },
+ {
+  "name": "VIII · LAS NAVAS DE TOLOSA (1212)",
+  "theme": "field",
+  "boss": "caballero",
+  "title": "Capítulo VIII — Las Navas de Tolosa, año 1212",
+  "story": "Año 1212. Cinco siglos de guerra. El califa almohade <b>Muhammad al-Nasir</b>, el «Miramamolín», ha cruzado desde África con un ejército inmenso para la yihad contra los reinos cristianos.<br><br>El papa <b>Inocencio III</b> proclama cruzada. Por primera vez se unen <b>Alfonso VIII de Castilla</b>, <b>Pedro II de Aragón</b> y <b>Sancho VII de Navarra</b>, junto a las órdenes de Santiago, Calatrava y el Temple.<br><br>En la llanura de Las Navas, la <b>Guardia Negra</b> del califa protege su tienda encadenada. Rompe sus filas y derrota a su comandante. Cuidado: embiste como un toro, pero si choca contra un muro quedará aturdido.",
+  "map": [
+   "################################",
+   "#P.....#.........#.............#",
+   "#......#..e...e..#....a....a...#",
+   "#..s......................C....#",
+   "#......#.........#.............#",
+   "###.####..a......####.####..e..#",
+   "#.........C...C..#.......#.....#",
+   "#..e..........b..#...h...#..b..#",
+   "#........e.......#.......#.....#",
+   "#..o.....######..###.#####.....#",
+   "#........#....#.......e......o.#",
+   "######.###.h..#...a.......######",
+   "#.........#...#.......e...#....#",
+   "#..a...e..##.###..........#.s..#",
+   "#.................C...C.....e..#",
+   "#..b...h..#...#...........#....#",
+   "####.######...######.#######.###",
+   "#..............................#",
+   "#...C.....C.....C.....C.....C..#",
+   "#..o...........................#",
+   "#..e.....a.......B.......a..e..#",
+   "#...........................h..#",
+   "#...C.....C.....C.....C.....C..#",
+   "#..............E...............#",
+   "################################"
+  ],
+  "mode": "combate",
+  "cry": "¡Por Castilla, Aragón y Navarra! ¡Deus vult!",
+  "waves": [
+   "esqueleto",
+   "murcielago",
+   "murcielago",
+   "arquero",
+   "brujo"
+  ]
+ },
+ {
+  "name": "IX · CÓRDOBA (1236)",
+  "theme": "nightcity",
+  "mode": "sigilo",
+  "collect": {
+   "need": 3,
+   "name": "ballesta",
+   "plural": "ballestas de la muralla",
+   "verb": "Sabotea"
   },
-  {
-    name: 'III · GRANADA (1492)', theme: 'castle', boss: 'hechicero',
-    title: 'Capítulo III — Granada, año 1492',
-    story: 'Año 1491. Solo queda un reino musulmán en la Península: el <b>reino nazarí de Granada</b>. Los <b>Reyes Católicos</b>, Isabel de Castilla y Fernando de Aragón, lo tienen sitiado desde el campamento de <b>Santa Fe</b>.<br><br>Boabdil negocia en secreto la rendición, pero el <b>Comandante de la Alhambra</b> jura defender los palacios hasta la muerte y ha encerrado a sus mejores guardias en los patios.<br><br>Esta noche entras en la Alhambra. Derrota al Comandante, abre las puertas y que la cruz ondee sobre la Torre de la Vela.',
-    map: [
-      "##############################",
-      "#P..#........#.......#.......#",
-      "#...#..w.....#..e.e..#...w...#",
-      "#.s....e.....#.......#.......#",
-      "#...#........###.#####.......#",
-      "##.####.C..C.#.........C...C.#",
-      "#......#.....#...h.....#.....#",
-      "#..e...#..b..#.........#..a..#",
-      "#......##.####..w...e..#.....#",
-      "#.o....#..............o#.....#",
-      "####.###..a.....###....###.###",
-      "#.........#.....# #....#.....#",
-      "#..w..e...#..h..###..e.#..e..#",
-      "#.........#....b.......#..s..#",
-      "######.######.######.####.####",
-      "#............................#",
-      "#..C...C...C...C...C...C..C..#",
-      "#..h.......................o.#",
-      "#..e........w..B..w.......e..#",
-      "#............................#",
-      "#..C...C...C...C...C...C..C..#",
-      "#.............E..............#",
-      "##############################"
-    ]
-  }
+  "title": "Capítulo IX — Córdoba, año 1236",
+  "story": "Año 1236. Una noche de invierno, un grupo de <b>almogávares</b> cristianos escala en silencio las murallas de Córdoba, la antigua capital del califato. Toman una torre y abren paso al rey <b>Fernando III el Santo</b>.<br><br>Tú vas con ellos. <b>Sabotea las 3 ballestas</b> de la muralla sin que den la alarma.<br><br>Recuerda: si golpeas por la espalda a un guardia que no te ha visto, cae de un solo golpe.",
+  "cry": "Ni un ruido... Córdoba despierta cristiana.",
+  "waves": [
+   "esqueleto",
+   "murcielago",
+   "arquero",
+   "brujo"
+  ],
+  "map": [
+   "##############################",
+   "#P....#.............#........#",
+   "#.....#...e.........#....d...#",
+   "#.........##....##.......e...#",
+   "#.....#...##....##..#........#",
+   "###.###.............###.###..#",
+   "#.........e..##..........#...#",
+   "#..d.........##.....a....#...#",
+   "#......##..........##........#",
+   "#......##...e......##....e...#",
+   "####..#####....#######..######",
+   "#............................#",
+   "#..e.....##.......##.....d...#",
+   "#........##...a...##.........#",
+   "#............................#",
+   "#.......e..........E.....e...#",
+   "##############################"
+  ]
+ },
+ {
+  "name": "X · SEVILLA (1248)",
+  "theme": "river",
+  "mode": "plataformas",
+  "boss": "almirante",
+  "title": "Capítulo X — Sevilla, año 1248",
+  "story": "Año 1248. Fernando III asedia Sevilla, la mayor ciudad de al-Ándalus. Un <b>puente de barcas</b> sobre el Guadalquivir une la ciudad con Triana y la abastece. El almirante <b>Ramón de Bonifaz</b> lo rompe con sus naves.<br><br><b>Cruza el río saltando</b> de piedra en piedra (ruta norte) o súbete a la <b>balsa</b> (ruta sur). Si caes al agua, vuelves a la orilla con menos salud.<br><br>En la otra orilla te espera el <b>Almirante de Sevilla</b>.",
+  "cry": "¡A cruzar el Guadalquivir! ¡Por Fernando el Santo!",
+  "waves": [
+   "esqueleto",
+   "arquero",
+   "murcielago"
+  ],
+  "map": [
+   "################################",
+   "#P....~~~~~~~~~~~~~~~~~~~~.....#",
+   "#.....~.~.~.~.~.~.~.~.~.~...a..#",
+   "#.....~.~.~.~.~.~.~.~.~.~......#",
+   "#..e..~~~~~~~~~~~~~~~~~~~~...e.#",
+   "#.....~~~~~~~~~.~~~~~~~~~~.....#",
+   "#..h..~~~~~~~~o...~~~~~~~~....o#",
+   "#.....~~~~~~~~.hs.~~~~~~~~..B..#",
+   "#.a...~~~~~~~~....~~~~~~~~.....#",
+   "#.....~~~~~~~~~~~~~~~~~~~~.....#",
+   "#.o...~~~~~~~~~~~~~~~~~~~~.a...#",
+   "#.....=~~~~~~~~~~~~~~~~~~~...h.#",
+   "#...e.~~~~~~~~~~~~~~~~~~~~.....#",
+   "#.....~~~~~~~~~~~~~~~~~~~~..E..#",
+   "################################"
+  ]
+ },
+ {
+  "name": "XI · EL SALADO (1340)",
+  "theme": "field",
+  "mode": "supervivencia",
+  "time": 80,
+  "after": "boss",
+  "boss": "sultan",
+  "title": "Capítulo XI — El Salado, año 1340",
+  "story": "Año 1340. El sultán <b>benimerín</b> de Marruecos, aliado con el reino nazarí de Granada, cruza el estrecho con un ejército inmenso y sitia Tarifa. <b>Alfonso XI de Castilla</b> y <b>Alfonso IV de Portugal</b> acuden juntos a socorrerla.<br><br>Junto al río Salado, <b>resiste las oleadas</b> hasta que su campeón entre en batalla, y después derrótalo.<br><br>Será la última gran invasión desde África.",
+  "cry": "¡Castilla y Portugal juntas! ¡Que vengan!",
+  "waves": [
+   "esqueleto",
+   "murcielago",
+   "arquero",
+   "brujo",
+   "brujo"
+  ],
+  "map": [
+   "##############################",
+   "#............................#",
+   "#..C......e.......e......C...#",
+   "#......a..............a......#",
+   "#............................#",
+   "#....C........h.........C....#",
+   "#..e......................e..#",
+   "#...........B................#",
+   "#............................#",
+   "#..o......C.......C.......s..#",
+   "#............................#",
+   "#..e.........P............e..#",
+   "#............................#",
+   "#....C.....s......o.....C....#",
+   "#..a......................a..#",
+   "#..........h.......h.........#",
+   "#.............E..............#",
+   "##############################"
+  ]
+ },
+ {
+  "name": "XII · GRANADA (1492)",
+  "theme": "castle",
+  "boss": "hechicero",
+  "title": "Capítulo XII — Granada, año 1492",
+  "story": "Año 1491. Solo queda un reino musulmán en la Península: el <b>reino nazarí de Granada</b>. Los <b>Reyes Católicos</b>, Isabel de Castilla y Fernando de Aragón, lo tienen sitiado desde el campamento de <b>Santa Fe</b>.<br><br>Boabdil negocia en secreto la rendición, pero el <b>Comandante de la Alhambra</b> jura defender los palacios hasta la muerte y ha encerrado a sus mejores guardias en los patios.<br><br>Esta noche entras en la Alhambra. Derrota al Comandante, abre las puertas y que la cruz ondee sobre la Torre de la Vela.",
+  "map": [
+   "##############################",
+   "#P..#........#.......#.......#",
+   "#...#..w.....#..e.e..#...w...#",
+   "#.s....e.....#.......#.......#",
+   "#...#........###.#####.......#",
+   "##.####.C..C.#.........C...C.#",
+   "#......#.....#...h.....#.....#",
+   "#..e...#..b..#.........#..a..#",
+   "#......##.####..w...e..#.....#",
+   "#.o....#..............o#.....#",
+   "####.###..a.....###....###.###",
+   "#.........#.....# #....#.....#",
+   "#..w..e...#..h..###..e.#..e..#",
+   "#.........#....b.......#..s..#",
+   "######.######.######.####.####",
+   "#............................#",
+   "#..C...C...C...C...C...C..C..#",
+   "#..h.......................o.#",
+   "#..e........w..B..w.......e..#",
+   "#............................#",
+   "#..C...C...C...C...C...C..C..#",
+   "#.............E..............#",
+   "##############################"
+  ],
+  "mode": "combate",
+  "cry": "¡Por los Reyes Católicos! ¡Granada será cristiana!",
+  "waves": [
+   "esqueleto",
+   "murcielago",
+   "arquero",
+   "brujo",
+   "brujo"
+  ]
+ }
 ];
 //MAPS_END
 
 const THEMES = {
   cave:   { wall: ['rock', [104, 90, 76], [58, 50, 44], 11, 'cliff_side'], floor: ['rock', [78, 70, 60], [44, 48, 36], 23, 'rock_ground'], ceil: ['rock', [55, 50, 45], [28, 26, 24], 37, 'rock_wall_04'], fog: 0x1c140e, fogN: 12, fogF: 62, hemi: [0xb8c0cc, 0x4a3420, 1.8], wallH: 4.6, sky: false, torchP: 0.42, ambient: 0x5a4632, exp: 1.5 },
   field:  { wall: ['wood', [128, 90, 54], [72, 48, 28], 41, 'weathered_brown_planks'], floor: ['dirt', [104, 86, 54], [62, 74, 38], 53, 'dry_ground_01'], ceil: null, fog: 0x5a3a48, fogN: 25, fogF: 110, hemi: [0xffc8a0, 0x403020, 0.9], wallH: 3.4, sky: true, torchP: 0.08, ambient: 0x3a2a28 },
+  night:  { wall: ['wood', [90, 70, 50], [50, 36, 24], 43, 'weathered_brown_planks'], floor: ['dirt', [60, 56, 48], [40, 44, 30], 57, 'dry_ground_01'], ceil: null, fog: 0x0a0e1a, fogN: 8, fogF: 60, hemi: [0x6a7aaa, 0x101018, 0.7], wallH: 3.4, sky: true, torchP: 0.16, ambient: 0x141a2a, exp: 0.95, lantern: 2.2, skyc: [[0.01, 0.015, 0.05], [0.06, 0.08, 0.18], [0.03, 0.03, 0.06]], sunc: [0.55, 0.65, 1.0], sunI: 0.6, stars: true, env: 0.1 },
+  toledo: { wall: ['bricks', [170, 150, 120], [110, 96, 80], 91, 'medieval_blocks_02'], floor: ['flag', [150, 140, 120], [90, 84, 70], 93, 'cobblestone_floor_03'], ceil: null, fog: 0x9a8a78, fogN: 30, fogF: 125, hemi: [0xfff0d8, 0x504030, 1.0], wallH: 5, sky: true, torchP: 0.06, ambient: 0x403830, skyc: [[0.22, 0.42, 0.78], [0.86, 0.8, 0.7], [0.5, 0.45, 0.4]], sunc: [1, 0.95, 0.85], sunI: 2.6, env: 0.4 },
+  nightcity: { wall: ['bricks', [120, 110, 95], [70, 64, 55], 95, 'medieval_blocks_02'], floor: ['flag', [100, 95, 85], [60, 56, 50], 96, 'cobblestone_floor_03'], ceil: null, fog: 0x0a0d18, fogN: 8, fogF: 60, hemi: [0x6a7aaa, 0x101018, 0.7], wallH: 5, sky: true, torchP: 0.16, ambient: 0x141a2a, exp: 0.95, lantern: 2.2, skyc: [[0.01, 0.015, 0.05], [0.06, 0.08, 0.18], [0.03, 0.03, 0.06]], sunc: [0.55, 0.65, 1.0], sunI: 0.6, stars: true, env: 0.1 },
+  river:  { wall: ['bricks', [200, 170, 120], [140, 110, 80], 97, 'large_sandstone_blocks'], floor: ['wood', [120, 90, 60], [70, 50, 30], 99, 'weathered_planks'], ceil: null, fog: 0xa8b4bc, fogN: 30, fogF: 135, hemi: [0xffffff, 0x405060, 1.0], wallH: 3, sky: true, torchP: 0.05, ambient: 0x404850, skyc: [[0.28, 0.5, 0.85], [0.9, 0.86, 0.78], [0.5, 0.55, 0.6]], sunc: [1, 0.9, 0.75], sunI: 2.4, water: true, env: 0.5 },
   castle: { wall: ['bricks', [176, 104, 66], [112, 62, 40], 61, 'medieval_red_brick'], floor: ['flag', [170, 146, 108], [110, 88, 64], 71, 'monastery_stone_floor'], ceil: ['wood', [92, 58, 34], [44, 28, 16], 83, 'dark_wooden_planks'], fog: 0x1c0f08, fogN: 8, fogF: 55, hemi: [0xffc89a, 0x30180c, 0.55], wallH: 5.6, sky: false, torchP: 0.2, ambient: 0x2c1a10 }
 };
 
@@ -369,6 +745,22 @@ function makeVoronoi(r, n) {
 }
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const texCache = {}; const texLoader = new THREE.TextureLoader();
+// ---- Modelos 3D reales (Poly Haven, CC0)
+const MODELS = {}, MODEL_LIST = { vase: 'antique_ceramic_vase_01', jug: 'jug_01', crate: 'wooden_crate_01', saber: 'wooden_handle_saber', mace: 'ornate_medieval_mace', barrel: 'Barrel_01', lantern: 'Lantern_01', door: 'large_castle_door', winebarrel: 'wine_barrel_01' };
+function loadModels() {
+  const gl = new GLTFLoader();
+  const all = Promise.allSettled(Object.entries(MODEL_LIST).map(([k, id]) => gl.loadAsync(`mod/${id}/${id}.gltf`).then(g => {
+    const sc = g.scene; sc.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const b = new THREE.Box3().setFromObject(sc); MODELS[k] = { scene: sc, size: b.getSize(new THREE.Vector3()), min: b.min.clone(), center: b.getCenter(new THREE.Vector3()) };
+  })));
+  return Promise.race([all, new Promise(r => setTimeout(r, 15000))]);
+}
+function model(k, target) { const M0 = MODELS[k]; if (!M0) return null; const o = M0.scene.clone(true), g = new THREE.Group(); const sc = target / M0.size.y; o.scale.setScalar(sc); o.position.set(-M0.center.x * sc, -M0.min.y * sc, -M0.center.z * sc); g.add(o); return g; }
+function weaponModel(k, len) {
+  const M0 = MODELS[k]; if (!M0) return null; const sz = M0.size, ax = sz.x >= sz.y && sz.x >= sz.z ? 'x' : sz.y >= sz.z ? 'y' : 'z';
+  const o = M0.scene.clone(true), sc = len / sz[ax]; o.scale.setScalar(sc); o.position.set(-M0.center.x * sc, -M0.center.y * sc, -M0.center.z * sc);
+  const g = new THREE.Group(), r = new THREE.Group(); r.add(o); if (ax === 'y') r.rotation.x = Math.PI / 2; else if (ax === 'x') r.rotation.y = -Math.PI / 2; g.add(r); return g;
+}
 function genTexture(kind, A, B, seed) {
   const key = kind + A + B + seed + settings.quality; if (texCache[key]) return texCache[key];
   const S = 256, r = rng(seed), N = [4, 8, 16, 32, 64].map(n => makeNoise(r, n));
@@ -585,6 +977,10 @@ const SFX = {
   roar() { [70, 93, 104].forEach(f => tn(1.4, { type: 'sawtooth', f0: f, f1: f * 0.7, vol: 0.22, lp: 600, at: 0.2 })); nz(1.2, { f0: 400, f1: 120, vol: 0.4, at: 0.3 }); },
   slam() { tn(0.6, { f0: 70, f1: 25, vol: 1 }); nz(0.6, { f0: 600, f1: 60, vol: 0.8 }); },
   teleport(p) { tn(0.5, { type: 'sine', f0: 200, f1: 1600, vol: 0.25 * volAt(p) }); },
+  jump() { nz(0.12, { f0: 500, f1: 200, vol: 0.18 }); },
+  splash() { nz(0.7, { f0: 2500, f1: 300, vol: 0.6 }); tn(0.3, { f0: 300, f1: 90, vol: 0.3 }); },
+  door() { nz(1.4, { f0: 220, f1: 60, vol: 0.5, at: 0.1 }); tn(1.2, { type: 'sawtooth', f0: 60, f1: 40, vol: 0.15, lp: 300 }); },
+  lever() { tn(0.15, { type: 'square', f0: 180, f1: 90, vol: 0.2, lp: 900 }); nz(0.2, { type: 'bandpass', f0: 1800, f1: 600, vol: 0.3 }); },
   win() { [523, 659, 784, 1046].forEach((f, i) => tn(0.6, { type: 'triangle', f0: f, vol: 0.3, delay: i * 0.12 })); },
   step() { nz(0.07, { f0: 380, f1: 120, vol: 0.12 }); }
 };
@@ -666,7 +1062,9 @@ function mkHumano(o) {
   const armL = limb(body, robe, -0.27, 1.6, 0.6, 0.06), armR = limb(body, robe, 0.27, 1.6, 0.6, 0.06);
   mesh(G.sph, skin, 0, -0.62, 0, armL, 0.05); mesh(G.sph, skin, 0, -0.62, 0, armR, 0.05);
   const hand = new THREE.Group(); hand.position.set(0, -0.62, 0); hand.rotation.x = -0.35; armR.add(hand);
-  if (o.wpn === 'cimitarra') {
+  const wm = o.wpn === 'cimitarra' ? weaponModel('saber', 0.95) : o.wpn === 'maza' ? weaponModel('mace', 0.8) : null;
+  if (wm) { wm.position.z = o.wpn === 'maza' ? 0.3 : 0.38; hand.add(wm); }
+  else if (o.wpn === 'cimitarra') {
     mesh(G.box, wood, 0, 0, 0.02, hand, 0.03, 0.03, 0.13); mesh(G.box, M(0xd9a520, { m: 0.9, r: 0.3 }), 0, 0, 0.09, hand, 0.13, 0.025, 0.025);
     for (let i = 0; i < 3; i++) { const b = mesh(G.box, steel, 0, i * i * 0.025, 0.21 + i * 0.21, hand, 0.012, 0.065, 0.23); b.rotation.x = -i * 0.17; }
   } else if (o.wpn === 'lanza') { const l = mesh(G.cyl, wood, 0, 0, 0.45, hand, 0.022, 2.0, 0.022); l.rotation.x = Math.PI / 2; const t = mesh(G.cone, steel, 0, 0, 1.52, hand, 0.05, 0.22, 0.05); t.rotation.x = Math.PI / 2; }
@@ -677,6 +1075,9 @@ function mkHumano(o) {
   return { g, mats: [robe, skin, dark], parts: { legL, legR, armL, armR, head, body } };
 }
 const ETYPES = {
+  caudillo: { mk: () => mkHumano({ robe: 0xd8c8a0, sash: 0x2a2a2a, head: 'velo', wpn: 'lanza', armor: true, shield: true, cape: 0x3a2a1a }), hp: 1200, speed: 3.4, r: 0.55, h: 1.95, dmg: 24, range: 3.0, cd: 1.6, boss: 'CAUDILLO ALMORÁVIDE', scale: 1.55, ai: 'caballero' },
+  almirante: { mk: () => mkHumano({ robe: 0x1e3a5a, sash: 0xd9a520, head: 'turbante', wpn: 'maza', armor: true, cape: 0x0e1e3a }), hp: 1100, speed: 2.5, r: 0.6, h: 1.95, dmg: 22, range: 3.8, cd: 2.0, boss: 'ALMIRANTE DE SEVILLA', scale: 1.6, ai: 'golem' },
+  sultan: { mk: () => mkHumano({ robe: 0x6a4a10, sash: 0xd9a520, head: 'turbante', gem: true, wpn: 'cimitarra', armor: true, cape: 0x3a1a08 }), hp: 1600, speed: 2.7, r: 0.55, h: 1.95, dmg: 16, range: 30, cd: 2.0, boss: 'CAMPEÓN BENIMERÍN', scale: 1.5, ai: 'hechicero' },
   esqueleto:  { name: 'Soldado', mk: () => mkHumano({ robe: 0xe6dcc4, sash: 0xa3241c, head: 'turbante', wpn: 'cimitarra', shield: true }), hp: 60, speed: 3.3, r: 0.42, h: 1.95, dmg: 12, range: 2.0, cd: 1.0, melee: true, wind: 0.32 },
   arquero:    { name: 'Arquero', mk: () => mkHumano({ robe: 0x7a5a38, sash: 0x2f5a3a, head: 'casco', wpn: 'arco' }), hp: 45, speed: 2.6, r: 0.42, h: 1.95, dmg: 9, range: 22, cd: 1.9, proj: true, keep: 8, wind: 0.5 },
   murcielago: { name: 'Lancero', mk: () => mkHumano({ robe: 0x28324e, sash: 0x14141c, head: 'velo', wpn: 'lanza' }), hp: 38, speed: 5.6, r: 0.4, h: 1.95, dmg: 9, range: 2.6, cd: 0.9, melee: true, wind: 0.22 },
@@ -701,7 +1102,10 @@ const QUIPS = {
 const BOSSQ = {
   golem: '¡Rendíos, Pelayo! ¡Esta cueva será la tumba de los cristianos!',
   caballero: '¡Nadie cruza las cadenas del califa! ¡Alá está con nosotros!',
-  hechicero: '¡Granada no caerá mientras yo respire, perro cristiano!'
+  hechicero: '¡Granada no caerá mientras yo respire, perro cristiano!',
+  caudillo: '¡Ni tu Cid podrá salvarte, perro cristiano!',
+  almirante: '¡El Guadalquivir será tu tumba, cristiano!',
+  sultan: '¡Por el sultán! ¡Hoy cae Castilla entera!'
 };
 let quipT = 0, quipCD = 0, retortT = 0;
 // ---- Voces grabadas (voz/*.m4a); si falta alguna, se usa la voz del sistema
@@ -778,6 +1182,13 @@ function mkLanzador() {
   for (let i = 0; i < 3; i++) { const c = mkSalchicha(0.45); c.position.set(0.05 + i * 0.012, -0.06 - i * 0.04, 0.02 + i * 0.02); c.rotation.z = 0.4; g.add(c); }
   g.userData.ammo = s; return g;
 }
+function mkLlave(c) { const g = new THREE.Group(), m = M(c, { m: 0.95, r: 0.25, e: c, ei: 0.25 }); const r = mesh(G.tor, m, 0, 0.32, 0, g, 0.16, 0.16, 0.5); mesh(G.cyl, m, 0, 0, 0, g, 0.035, 0.5, 0.035); mesh(G.box, m, 0.06, -0.2, 0, g, 0.1, 0.05, 0.04); mesh(G.box, m, 0.05, -0.1, 0, g, 0.08, 0.04, 0.04); g.scale.setScalar(1.3); return g; }
+function mkObjeto() {
+  const g = new THREE.Group();
+  if ((LEVELS[levelIdx].collect || {}).name === 'ballesta') { const w = M(0x5a3a1e), ir = M(0x555555, { m: 0.8, r: 0.4 }); mesh(G.box, w, 0, 0, 0, g, 0.12, 0.1, 0.9); const bw = mesh(G.box, w, 0, 0, 0.35, g, 0.9, 0.06, 0.06); mesh(G.box, ir, 0, 0.07, 0, g, 0.05, 0.05, 0.6); }
+  else { const pa = M(0xe8d8b0, { r: 0.9 }); const c = mesh(G.cyl, pa, 0, 0, 0, g, 0.1, 0.5, 0.1); c.rotation.z = Math.PI / 2; mesh(G.sph, M(0xb3161a, { r: 0.4 }), 0, 0, 0.1, g, 0.07, 0.07, 0.03); mesh(G.cyl, M(0xb3161a), 0, 0, 0, g, 0.105, 0.06, 0.105).rotation.z = Math.PI / 2; }
+  g.scale.setScalar(1.4); return g;
+}
 function mkJamonItem() { const g = new THREE.Group(); mesh(G.cyl, M(0xd9c7a0, { r: 0.6 }), 0, 0, 0, g, 0.22, 0.4, 0.22); mesh(G.sph, M(0x8a5a30), 0, 0.25, 0, g, 0.12, 0.06, 0.12); const c = M(0xc0141c, { e: 0x800000, ei: 0.5 }); mesh(G.box, c, 0, 0, 0.225, g, 0.06, 0.22, 0.01); mesh(G.box, c, 0, 0.03, 0.225, g, 0.18, 0.06, 0.01); return g; }
 function mkAceiteItem() { const g = mkAceitera(4.5); return g; }
 function mkSalchItem() { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const s = mkSalchicha(3.2, true); s.position.set((i - 1) * 0.2, 0, 0); s.rotation.z = (i - 1) * 0.3; g.add(s); } return g; }
@@ -804,33 +1215,39 @@ function buildLevel(idx) {
   fire.clear(); goo.clear();
   levelIdx = idx; const L = LEVELS[idx], T = THEMES[L.theme];
   const rows = L.map, W = Math.max(...rows.map(r => r.length)), D = rows.length;
-  const grid = new Uint8Array(W * D), spawns = [], items = []; let start = [1, 1], exit = null;
+  const grid = new Uint8Array(W * D), spawns = [], items = [], doors = [], rafts = [], levers = []; let start = [1, 1], exit = null;
   for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
     let ch = rows[z][x] ?? '#'; if (x === 0 || z === 0 || x === W - 1 || z === D - 1) ch = '#';
     let v = 0;
     if (ch === '#' || ch === ' ') v = 1; else if (ch === 'C') v = 2;
     else if (ch === 'P') start = [x, z]; else if (ch === 'E') exit = [x, z];
     else if ('eabwB'.includes(ch)) spawns.push([ch, x, z]);
-    else if ('hosOS'.includes(ch)) items.push([ch, x, z]);
+    else if ('hosOS123d'.includes(ch)) items.push([ch, x, z]);
+    else if ('XYZG'.includes(ch)) { v = 3; doors.push([ch, x, z]); }
+    else if (ch === '~') v = 4; else if (ch === '=') { v = 4; rafts.push([x, z]); }
+    else if (ch === 'L') levers.push([x, z]);
     else if (ch !== '.') v = 1;
     grid[z * W + x] = v;
   }
   const group = new THREE.Group(); scene.add(group);
-  lv = { W, D, grid, group, enemies: [], projs: [], items: [], oils: [], torches: [], flow: new Float32Array(W * D), flowT: 0, exit: null, boss: null, bossDead: false, kills: 0, total: 0, time: 0, theme: L.theme, done: false };
+  lv = { W, D, grid, group, mode: L.mode || 'combate', doors: [], rafts: [], levers: [], props: [], leverNext: 0, got: 0, alarm: false, survT: L.time || 0, raceT: L.time || 0, survDone: false, enemies: [], projs: [], items: [], oils: [], torches: [], flow: new Float32Array(W * D), flowT: 0, exit: null, boss: null, bossDead: false, kills: 0, total: 0, time: 0, theme: L.theme, done: false };
   // Atmósfera
   scene.fog = new THREE.Fog(T.fog, T.fogN, T.fogF); scene.background = new THREE.Color(T.fog);
   hemi.color.set(T.hemi[0]); hemi.groundColor.set(T.hemi[1]); hemi.intensity = T.hemi[2]; ambient.color.set(T.ambient);
-  envI = { cave: 0.12, field: 0.45, castle: 0.2 }[L.theme] || 0.2;
-  sun.visible = !!T.sky; renderer.toneMappingExposure = T.exp || 1.15;
+  envI = T.env ?? ({ cave: 0.12, field: 0.45, castle: 0.2 }[L.theme] || 0.2); sun.intensity = T.sunI ?? 2.4; sun.color.setRGB(...(T.sunc || [1, 0.63, 0.38]));
+  sun.visible = !!T.sky; renderer.toneMappingExposure = T.exp || 1.15; lantern.intensity = T.lantern ?? 7;
   if (T.sky) {
     const cx = W * CELL / 2, cz = D * CELL / 2; sun.position.set(cx - 60, 55, cz - 40); sun.target.position.set(cx, 0, cz);
     const sc = sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.near = 1; sc.far = 220; sc.updateProjectionMatrix();
-    const skyM = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: {},
+    const sk = T.skyc || [[0.10, 0.08, 0.25], [0.95, 0.42, 0.22], [0.36, 0.23, 0.28]], v3 = a => new THREE.Vector3(...a);
+    const skyM = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: v3(sk[0]) }, mid: { value: v3(sk[1]) }, low: { value: v3(sk[2]) }, sunC: { value: v3(T.sunc || [1, 0.6, 0.3]) } },
       vertexShader: 'varying vec3 vP; void main(){ vP=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-      fragmentShader: 'varying vec3 vP; void main(){ float h=vP.y; vec3 top=vec3(0.10,0.08,0.25); vec3 mid=vec3(0.95,0.42,0.22); vec3 low=vec3(0.36,0.23,0.28); vec3 c=h>0.0?mix(mid,top,smoothstep(0.0,0.55,h)):low; vec3 sd=normalize(vec3(-0.6,0.25,-0.4)); float s=pow(max(dot(vP,sd),0.0),180.0)*6.0+pow(max(dot(vP,sd),0.0),8.0)*0.6; c+=vec3(1.0,0.6,0.3)*s; gl_FragColor=vec4(c,1.0); }' });
+      fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 low; uniform vec3 sunC; varying vec3 vP; void main(){ float h=vP.y; vec3 c=h>0.0?mix(mid,top,smoothstep(0.0,0.55,h)):low; vec3 sd=normalize(vec3(-0.6,0.25,-0.4)); float s=pow(max(dot(vP,sd),0.0),180.0)*6.0+pow(max(dot(vP,sd),0.0),8.0)*0.6; c+=sunC*s; gl_FragColor=vec4(c,1.0); }' });
     const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 16), skyM); sky.position.set(cx, 0, cz); group.add(sky);
+    if (T.stars) { const n = 700, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, e = Math.random() * 1.3 + 0.1, rr = 170; pos[i * 3] = cx + Math.cos(a) * Math.cos(e) * rr; pos[i * 3 + 1] = Math.sin(e) * rr; pos[i * 3 + 2] = cz + Math.sin(a) * Math.cos(e) * rr; } const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); group.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xdde6ff, size: 1.6, sizeAttenuation: false, fog: false })));
+      const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xdfe8ff, fog: false, depthWrite: false })); moon.position.set(cx - 100, 70, cz - 80); moon.scale.setScalar(22); group.add(moon); }
     // montañas lejanas
-    const mtM = M(0x2a1c26, { r: 1, flat: true });
+    const mtM = M(T.stars ? 0x0a0c14 : T.water || L.theme === 'toledo' ? 0x5a5a62 : 0x2a1c26, { r: 1, flat: true });
     for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, rr = rand(120, 150); const m = mesh(G.cone, mtM, cx + Math.cos(a) * rr, 0, cz + Math.sin(a) * rr, group, rand(18, 34), rand(25, 55), rand(18, 34)); m.position.y = m.scale.y / 2 - 2; m.castShadow = false; }
   }
   // Materiales
@@ -852,8 +1269,16 @@ function buildLevel(idx) {
     st.castShadow = true; group.add(st);
   }
   // Suelo y techo
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, D * CELL), mkMat(T.floor, W * (T.floor[0] === 'rock' ? 0.5 : 1), D * (T.floor[0] === 'rock' ? 0.5 : 1)));
-  fl.rotation.x = -Math.PI / 2; fl.position.set(W * CELL / 2, 0, D * CELL / 2); fl.receiveShadow = true; group.add(fl);
+  if (T.water) {
+    const cells = []; for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (grid[z * W + x] !== 4 && grid[z * W + x] !== 1) cells.push([x, z]);
+    const fim = new THREE.InstancedMesh(new THREE.BoxGeometry(CELL, 1.2, CELL), mkMat(T.floor, 1, 0.3), cells.length); cells.forEach(([x, z], i) => { mtx.makeTranslation((x + .5) * CELL, -0.6, (z + .5) * CELL); fim.setMatrixAt(i, mtx); }); fim.receiveShadow = true; group.add(fim);
+    const wm = new THREE.MeshStandardMaterial({ color: 0x1f4f5c, roughness: 0.06, metalness: 0.25, normalMap: waterTex(), normalScale: new THREE.Vector2(0.6, 0.6), transparent: true, opacity: 0.93 });
+    wm.normalMap.repeat.set(W / 2, D / 2); const wp = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, D * CELL), wm); wp.rotation.x = -Math.PI / 2; wp.position.set(W * CELL / 2, -0.55, D * CELL / 2); group.add(wp); lv.water = wm;
+    const bed = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, D * CELL), M(0x2a2a20, { r: 1 })); bed.rotation.x = -Math.PI / 2; bed.position.set(W * CELL / 2, -3, D * CELL / 2); group.add(bed);
+  } else {
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, D * CELL), mkMat(T.floor, W * (T.floor[0] === 'rock' ? 0.5 : 1), D * (T.floor[0] === 'rock' ? 0.5 : 1)));
+    fl.rotation.x = -Math.PI / 2; fl.position.set(W * CELL / 2, 0, D * CELL / 2); fl.receiveShadow = true; group.add(fl);
+  }
   if (T.ceil) {
     const ce = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, D * CELL), mkMat(T.ceil, W * 0.5, D * 0.5));
     ce.rotation.x = Math.PI / 2; ce.position.set(W * CELL / 2, H, D * CELL / 2); group.add(ce);
@@ -896,23 +1321,69 @@ function buildLevel(idx) {
     const ring = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.7, 40), beamM.clone()); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; eg.add(ring);
     lv.exit = { pos: new THREE.Vector3(ex, 0, ez), beam, ring, g: eg };
   }
+  // Portones (llaves y rastrillo)
+  doors.forEach(([ch, x, z]) => {
+    const key = { X: '1', Y: '2', Z: '3', G: 'G' }[ch], dg = new THREE.Group(), alongX = grid[z * W + x - 1] === 1 || grid[z * W + x + 1] === 1 || cellOf(doors, x - 1, z) || cellOf(doors, x + 1, z);
+    dg.position.set((x + .5) * CELL, 0, (z + .5) * CELL); if (!alongX) dg.rotation.y = Math.PI / 2; group.add(dg);
+    if (key === 'G') { const iron = M(0x2a2a2a, { m: 0.85, r: 0.45 }); for (let i = -4; i <= 4; i++) mesh(G.box, iron, i * 0.45, H / 2, 0, dg, 0.09, H, 0.09); for (let j = 1; j < H; j += 0.8) mesh(G.box, iron, 0, j, 0, dg, CELL, 0.08, 0.1); }
+    else {
+      mesh(G.box, M(0x4a2f18, { r: 0.8 }), 0, H / 2, 0, dg, CELL, H, 0.35);
+      const dm = model('door', Math.min(H - 0.1, 4.6)); if (dm) { const M0 = MODELS.door, w = M0.size.x * (Math.min(H - 0.1, 4.6) / M0.size.y); if (w > CELL) dm.scale.setScalar(CELL / w); dm.position.z = 0.2; dg.add(dm); const d2 = dm.clone(); d2.rotation.y = Math.PI; d2.position.z = -0.2; dg.add(d2); }
+      const kc = { 1: 0xcd7f32, 2: 0xd8d8e0, 3: 0xffcf40 }[key]; for (const zz of [0.42, -0.42]) mesh(G.box, M(kc, { m: 0.9, r: 0.25, e: kc, ei: 0.35 }), 0, H * 0.55, zz, dg, CELL * 0.85, 0.22, 0.06);
+    }
+    lv.doors.push({ x, z, key, g: dg, open: false, t: 0, warnT: 0 });
+  });
+  // Palancas (acertijo)
+  const ord = L.order || [0, 1, 2];
+  levers.forEach(([x, z], i) => {
+    const lg = new THREE.Group(); lg.position.set((x + .5) * CELL, 0, (z + .5) * CELL); group.add(lg);
+    mesh(G.box, M(0x6a6058, { r: 0.9 }), 0, 0.45, 0, lg, 0.9, 0.9, 0.9);
+    const arm = new THREE.Group(); arm.position.y = 0.9; lg.add(arm); arm.rotation.z = 0.6; mesh(G.cyl, M(0x3b2614), 0, 0.55, 0, arm, 0.05, 1.1, 0.05); mesh(G.sph, M(0xb3161a, { r: 0.4 }), 0, 1.1, 0, arm, 0.12);
+    const num = ord[i], sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 64, (g) => { g.fillStyle = 'rgba(20,10,4,.75)'; g.fillRect(0, 0, 128, 64); g.strokeStyle = '#f2c14e'; g.lineWidth = 4; g.strokeRect(2, 2, 124, 60); g.fillStyle = '#ffd77a'; g.font = 'bold 44px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(['I', 'II', 'III'][num], 64, 34); }), depthWrite: false }));
+    sp.position.y = 2.6; sp.scale.set(1.4, 0.7, 1); lg.add(sp);
+    lv.levers.push({ x, z, num, pulled: false, arm, cool: 0, pos: lg.position });
+  });
+  // Balsas
+  rafts.forEach(([x, z]) => {
+    let a = x, b = x; while (grid[z * W + a - 1] === 4) a--; while (grid[z * W + b + 1] === 4) b++;
+    const m = mesh(G.box, M(0x7a5a38, { r: 0.85 }), (x + .5) * CELL, -0.2, (z + .5) * CELL, group, CELL * 0.92, 0.4, CELL * 0.92);
+    lv.rafts.push({ m, x: (x + .5) * CELL, zc: (z + .5) * CELL, min: (a + .5) * CELL, max: (b + .5) * CELL, dir: 1, wait: 1.5, vx: 0 });
+  });
   // Items
-  items.forEach(([ch, x, z]) => spawnItem({ h: 'jamon', o: 'aceite', s: 'salch', O: 'armaAceite', S: 'armaSalch' }[ch], (x + .5) * CELL, (z + .5) * CELL));
+  items.forEach(([ch, x, z]) => spawnItem({ h: 'jamon', o: 'aceite', s: 'salch', O: 'armaAceite', S: 'armaSalch', 1: 'llave1', 2: 'llave2', 3: 'llave3', d: 'objeto' }[ch], (x + .5) * CELL, (z + .5) * CELL));
+  // Decoración con modelos reales (barriles, cajas, faroles)
+  { const rd = rng(idx * 7 + 3), avoid = [start, exit, ...items.map(i => [i[1], i[2]]), ...doors.map(d => [d[1], d[2]]), ...levers]; let n = 0;
+    for (let k = 0; k < 500 && n < 14; k++) {
+      const x = 1 + Math.floor(rd() * (W - 2)), z = 1 + Math.floor(rd() * (D - 2)); if (grid[z * W + x] !== 0) continue;
+      if (avoid.some(a => a && Math.abs(a[0] - x) + Math.abs(a[1] - z) < 3)) continue;
+      const walls = N4.filter(([dx, dz]) => grid[(z + dz) * W + x + dx] === 1); if (!walls.length) continue; const [dx, dz] = walls[0];
+      const kind = ['barrel', 'crate', 'winebarrel', 'barrel', 'crate', 'lantern'][Math.floor(rd() * 6)], hgt = { barrel: 1.1, crate: 0.85, winebarrel: 0.95, lantern: 0.55 }[kind], m = model(kind, hgt); if (!m) continue;
+      const px = (x + .5 + dx * 0.3) * CELL + (rd() - .5), pz = (z + .5 + dz * 0.3) * CELL + (rd() - .5); m.position.set(px, 0, pz); m.rotation.y = rd() * 6.28; group.add(m);
+      if (kind !== 'lantern') lv.props.push({ x: px, z: pz, r: kind === 'crate' ? 0.55 : 0.5 }); avoid.push([x, z]); n++;
+    } }
   // Enemigos
-  const diff = 1 + idx * 0.25;
+  const diff = 1 + idx * 0.07;
   spawns.forEach(([ch, x, z]) => {
     const type = { e: 'esqueleto', a: 'arquero', b: 'murcielago', w: 'brujo', B: L.boss }[ch];
+    if (ch === 'B' && L.after === 'boss') { lv.bossSpawn = [x, z]; return; }
     const e = spawnEnemy(type, (x + .5) * CELL, (z + .5) * CELL, diff);
     if (ch === 'B') lv.boss = e;
   });
   lv.total = lv.enemies.length; lv.floor = []; for (let z = 1; z < D - 1; z++) for (let x = 1; x < W - 1; x++) if (grid[z * W + x] === 0) lv.floor.push([x, z]); lv.waveT = 12; lv.streak = 0; lv.lastKill = -9; lv.objFlow = new Float32Array(W * D); lv.objT = 0;
   // Jugador
-  player.pos.set((start[0] + .5) * CELL, 0, (start[1] + .5) * CELL); player.vel.set(0, 0, 0);
+  player.pos.set((start[0] + .5) * CELL, 0, (start[1] + .5) * CELL); player.vel.set(0, 0, 0); player.y = 0; player.vy = 0; player.grounded = true; player.lastSafe = player.pos.clone(); player.keys = new Set();
   // mirar hacia el espacio más abierto
   let best = 0, bestYaw = 0; for (let a = 0; a < 8; a++) { const yaw = a / 8 * Math.PI * 2, dx = -Math.sin(yaw), dz = -Math.cos(yaw); let d = 0; while (d < 40 && !blocked(player.pos.x + dx * d, player.pos.z + dz * d)) d += 0.5; if (d > best) { best = d; bestYaw = yaw; } }
   player.yaw = bestYaw; player.pitch = 0;
   setEnv(group); setEnv(vmRoot); lv.decals = []; lv.corpses = [];
   applyQuality();
+}
+function cellOf(list, x, z) { return list.some(d => d[1] === x && d[2] === z); }
+let _waterTex = null;
+function waterTex() {
+  if (_waterTex) return _waterTex; const S = 128, img = new ImageData(S, S), D = img.data;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S * 6.283, v = y / S * 6.283, nx = Math.cos(u * 3 + v) * 0.3 + Math.cos(u * 7 - v * 2) * 0.15, ny = Math.cos(v * 4 + u) * 0.3 + Math.sin(v * 9) * 0.1, l = Math.hypot(nx, ny, 1), i = (y * S + x) * 4; D[i] = (nx / l * .5 + .5) * 255; D[i + 1] = (ny / l * .5 + .5) * 255; D[i + 2] = (1 / l * .5 + .5) * 255; D[i + 3] = 255; }
+  const c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').putImageData(img, 0, 0); _waterTex = new THREE.CanvasTexture(c); _waterTex.wrapS = _waterTex.wrapT = THREE.RepeatWrapping; return _waterTex;
 }
 function addFlame(parent, x, y, z, s) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffa040, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
@@ -940,26 +1411,78 @@ function spawnEnemy(type, x, z, diff = 1) {
   lv.enemies.push(e); return e;
 }
 function spawnItem(kind, x, z) {
-  const mk = { jamon: mkJamonItem, aceite: mkAceiteItem, salch: mkSalchItem, armaAceite: () => { const g = mkAceitera(6); return g; }, armaSalch: () => { const g = mkLanzador(); g.scale.setScalar(3.5); return g; } }[kind];
+  const mk = { jamon: () => model('vase', 0.6) || mkJamonItem(), aceite: () => model('jug', 0.55) || mkAceiteItem(), salch: () => model('crate', 0.5) || mkSalchItem(), armaAceite: () => model('jug', 0.9) || mkAceitera(6), armaSalch: () => { const g = mkLanzador(); g.scale.setScalar(3.5); return g; }, llave1: () => mkLlave(0xcd7f32), llave2: () => mkLlave(0xd8d8e0), llave3: () => mkLlave(0xffcf40), objeto: mkObjeto }[kind];
   const g = new THREE.Group(), m = mk(); g.add(m); g.position.set(x, 0.7, z); lv.group.add(g);
-  const weapon = kind.startsWith('arma');
+  const weapon = kind.startsWith('arma') || kind.startsWith('llave') || kind === 'objeto';
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: weapon ? 0xffd040 : kind === 'jamon' ? 0xff6050 : 0xffa040, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 }));
   glow.scale.setScalar(weapon ? 2.6 : 1.6); g.add(glow);
   lv.items.push({ kind, g, pos: g.position, t: Math.random() * 6, weapon });
 }
 
+// =================== MODOS DE JUEGO ===================
+function updateModes(dt) {
+  const L = LEVELS[levelIdx];
+  if (lv.mode === 'supervivencia' && !lv.survDone) { lv.survT -= dt; if (lv.survT <= 0) survivalEnd(); }
+  if (lv.mode === 'carrera' && !lv.done) { lv.raceT -= dt; if (lv.raceT <= 10 && Math.floor(lv.raceT) !== lv._lastBeep) { lv._lastBeep = Math.floor(lv.raceT); tn(0.12, { type: 'square', f0: 880, vol: 0.12 }); } if (lv.raceT <= 0) { lv.failText = 'Te han rodeado. ¡Había que correr más rápido!'; player.hp = 0; playerDie(); return; } }
+  // portones
+  for (const d of lv.doors) {
+    if (d.open) { if (d.t < 1.5) { d.t += dt; d.g.position.y = -Math.min(1, d.t / 1.4) * (THEMES[L.theme].wallH + 0.2); } continue; }
+    const dist = Math.hypot((d.x + .5) * CELL - player.pos.x, (d.z + .5) * CELL - player.pos.z); d.warnT -= dt;
+    if (d.key !== 'G' && dist < 3.4) { if (player.keys.has(d.key)) openDoor(d, `Portón de ${METAL[d.key]} abierto`); else if (d.warnT <= 0) { toastMsg(`Necesitas la llave de ${METAL[d.key]}`, 1.5); d.warnT = 3; } }
+    else if (d.key === 'G' && dist < 3.4 && d.warnT <= 0) { toastMsg('El rastrillo se abre con las tres palancas, en orden I · II · III', 2); d.warnT = 4; }
+  }
+  // palancas
+  for (const l of lv.levers) {
+    l.cool -= dt; l.arm.rotation.z += ((l.pulled ? -0.6 : 0.6) - l.arm.rotation.z) * Math.min(1, dt * 8);
+    if (l.pulled || l.cool > 0 || l.pos.distanceTo(player.pos) > 1.9) continue;
+    if (l.num === lv.leverNext) {
+      l.pulled = true; lv.leverNext++; SFX.lever(); lv.objT = 0;
+      if (lv.leverNext >= 3) { lv.doors.filter(d => d.key === 'G').forEach(d => openDoor(d, '¡El rastrillo se levanta!')); quip('pla', '¡Lo tengo! ¡El rastrillo se abre!', 2.5, true); }
+      else toastMsg(`Palanca ${ROM3[l.num]} activada`, 1.5);
+    } else {
+      toastMsg('¡Orden equivocado! Las palancas vuelven a su sitio... ¡guardias!', 2.5); quip('pla', '¡Maldición, me he equivocado de palanca!', 2, true);
+      for (const o of lv.levers) { o.pulled = false; o.cool = 2.5; } lv.leverNext = 0; spawnWave(true); SFX.roar(); lv.objT = 0;
+    }
+  }
+  // Santiago cruzando el cielo
+  if (lv.santiago) { const s = lv.santiago; s.t += dt; const k = s.t / 4; s.sp.position.set(lerp(s.a.x, s.b.x, k), 14 + Math.sin(k * Math.PI) * 4, lerp(s.a.z, s.b.z, k)); flash.position.copy(s.sp.position); flash.intensity = 300; if (s.t > 4) { lv.group.remove(s.sp); lv.santiago = null; } }
+  if (lv.seenT > 0) lv.seenT -= dt;
+}
+function openDoor(d, msg) { d.open = true; d.t = 0; lv.grid[d.z * lv.W + d.x] = 0; lv.flowT = 0; lv.objT = 0; SFX.door(); toastMsg(msg, 2); shake(0.15); }
+function fallInWater() {
+  burst(player.pos.x, -0.4, player.pos.z, 40, { add: false, sp: 5, life: 0.9, s0: 0.35, s1: 0.1, col: [0.7, 0.85, 0.95], grav: 12, up: 2 }); SFX.splash();
+  player.pos.copy(player.lastSafe); player.y = 0; player.vy = 0; player.grounded = true; player.vel.set(0, 0, 0);
+  toastMsg('¡Al agua! Vuelves a la orilla', 1.5); damagePlayer(Math.round(14 / Math.max(0.3, PLAYER_DEF)), null);
+}
+function survivalEnd() {
+  const L = LEVELS[levelIdx]; lv.survDone = true; lv.objT = 0;
+  if (L.after === 'santiago') {
+    $('flashW').style.transition = 'none'; $('flashW').style.opacity = 0.9; requestAnimationFrame(() => { $('flashW').style.transition = 'opacity 2.5s'; $('flashW').style.opacity = 0; });
+    SFX.win(); SFX.roar(); shake(0.6); rumble(1, 1, 700);
+    toastMsg('¡SANTIAGO APÓSTOL!<br><small>Montado en un caballo blanco, cae sobre el enemigo</small>', 4.5);
+    quip('pla', '¡Mirad al cielo! ¡Es Santiago en su caballo blanco!', 3.5, true);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xfff6d0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sp.scale.setScalar(16); lv.group.add(sp);
+    lv.santiago = { t: 0, sp, a: new THREE.Vector3(player.pos.x - 60, 0, player.pos.z - 40), b: new THREE.Vector3(player.pos.x + 60, 0, player.pos.z + 40) };
+    lv.enemies.filter(e => !e.dead).forEach((e, i) => setTimeout(() => { if (!lv || e.dead) return; burst(e.pos.x, 1.2, e.pos.z, 30, { add: true, sp: 5, life: 0.8, s0: 1, s1: 0.1, col: [3, 2.8, 2], lift: 2 }); killEnemy(e); }, 600 + i * 120));
+    lv.bossDead = true;
+  } else if (L.after === 'boss' && lv.bossSpawn) {
+    const [x, z] = lv.bossSpawn, e = spawnEnemy(L.boss, (x + .5) * CELL, (z + .5) * CELL, 1); lv.boss = e; lv.total++;
+    burst(e.pos.x, 1, e.pos.z, 60, { add: false, sp: 6, life: 1.4, s0: 1.2, s1: 3, col: [0.4, 0.35, 0.3], lift: 2, a: 0.7 }); wake(e);
+  }
+}
+
 // =================== OLEADAS ===================
 const WAVE_TYPES = [['esqueleto', 'esqueleto', 'murcielago', 'arquero'], ['esqueleto', 'murcielago', 'murcielago', 'arquero', 'brujo'], ['esqueleto', 'murcielago', 'arquero', 'brujo', 'brujo']];
-function spawnWave() {
-  const alive = lv.enemies.filter(e => !e.dead && !e.T.boss && e.state !== 'idle').length, cap = Math.min(DF().cap, settings.quality === 'baja' ? 6 : 99);
-  lv.waveT = rand(DF().wave[0], DF().wave[1]) - levelIdx * 0.8; if (alive >= cap) return;
-  const n = Math.min(cap - alive, 1 + Math.floor(Math.random() * 2) + Math.floor(levelIdx / 2)), types = WAVE_TYPES[levelIdx] || WAVE_TYPES[0];
+function spawnWave(force) {
+  const alive = lv.enemies.filter(e => !e.dead && !e.T.boss && e.state !== 'idle').length, cap = Math.min(DF().cap + (lv.mode === 'supervivencia' ? 3 : 0), settings.quality === 'baja' ? 7 : 99) + (force ? 4 : 0);
+  lv.waveT = rand(DF().wave[0], DF().wave[1]) - Math.min(levelIdx, 6) * 0.25; if (alive >= cap) return;
+  const n = Math.min(cap - alive, (force ? 3 : 1) + Math.floor(Math.random() * 2) + Math.floor(levelIdx / 5)), types = LEVELS[levelIdx].waves || WAVE_TYPES[0];
   const cand = lv.floor.filter(([x, z]) => { const wx = (x + .5) * CELL, wz = (z + .5) * CELL, d = Math.hypot(wx - player.pos.x, wz - player.pos.z); return d > 16 && d < 40; });
   let made = 0;
   for (let k = 0; k < 30 && made < n && cand.length; k++) {
     const [x, z] = cand[Math.floor(Math.random() * cand.length)], wx = (x + .5) * CELL + rand(-1, 1), wz = (z + .5) * CELL + rand(-1, 1);
     if (lineOfSight({ x: wx, z: wz }, player.pos)) continue;
-    const e = spawnEnemy(types[Math.floor(Math.random() * types.length)], wx, wz, 1 + levelIdx * 0.25); e.state = 'chase'; lv.total++; made++;
+    const e = spawnEnemy(types[Math.floor(Math.random() * types.length)], wx, wz, 1 + levelIdx * 0.07); e.state = 'chase'; lv.total++; made++;
   }
   if (made && Math.random() < 0.5) { const e = lv.enemies[lv.enemies.length - 1]; quip(e.T.name, pick(['¡Refuerzos! ¡Por el califa!', '¡Rodeadlo! ¡Que no escape el cristiano!', '¡Allahu akbar! ¡Al ataque!', '¡Llegan más hermanos! ¡Matadlo!'])); }
 }
@@ -970,13 +1493,38 @@ function registerKill() {
 }
 
 // =================== OBJETIVO / RUTA ===================
+const METAL = { 1: 'bronce', 2: 'plata', 3: 'oro' }, ROM3 = ['I', 'II', 'III'];
+const fmtT = s => Math.floor(Math.max(0, s) / 60) + ':' + String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0');
+const cellPos = (x, z) => new THREE.Vector3((x + .5) * CELL, 0, (z + .5) * CELL);
+function reachable(x, z) { const v = lv.flow[Math.floor(z / CELL) * lv.W + Math.floor(x / CELL)]; return v < 1e9; }
+function nearest(list) { let b = null, bd = 1e9; for (const o of list) { const d = o.p.distanceTo(player.pos); if (d < bd) { bd = d; b = o; } } return b; }
+function exitOpen() {
+  if (lv.boss && !lv.bossDead) return false;
+  if (lv.mode === 'supervivencia') return lv.survDone && (LEVELS[levelIdx].after !== 'boss' || lv.bossDead);
+  const c = LEVELS[levelIdx].collect; if (c) return lv.got >= c.need;
+  return true;
+}
+function exitLockedMsg() {
+  if (lv.boss && !lv.bossDead) return 'Derrota al jefe para abrir el estandarte';
+  if (lv.mode === 'supervivencia') return 'Resiste hasta el final';
+  const c = LEVELS[levelIdx].collect; if (c) return `${c.verb} las ${c.plural} primero (${lv.got}/${c.need})`;
+  return '';
+}
 function objectiveTarget() {
+  const L = LEVELS[levelIdx];
+  if (lv.mode === 'supervivencia' && !lv.survDone) return { p: null, txt: (L.after === 'santiago' ? 'Resiste hasta que llegue Santiago' : 'Resiste las oleadas') + ' · ' + fmtT(lv.survT) };
+  if (lv.mode === 'llaves') {
+    const d = lv.doors.find(d => !d.open && player.keys.has(d.key)); if (d) return { p: cellPos(d.x, d.z), txt: `Abre el portón de ${METAL[d.key]}` };
+    const k = nearest(lv.items.filter(i => i.kind.startsWith('llave') && reachable(i.pos.x, i.pos.z)).map(i => ({ p: i.pos, i }))); if (k) return { p: k.p, txt: `Busca la llave de ${METAL[k.i.kind.slice(-1)]}` };
+  }
+  if (lv.mode === 'palancas' && lv.leverNext < 3) { const l = lv.levers.find(l => l.num === lv.leverNext); if (l) return { p: l.pos, txt: `Mueve la palanca ${ROM3[lv.leverNext]}` }; }
+  if (L.collect && lv.got < L.collect.need) { const o = nearest(lv.items.filter(i => i.kind === 'objeto').map(i => ({ p: i.pos }))); if (o) return { p: o.p, txt: `${L.collect.verb} las ${L.collect.plural} · ${lv.got}/${L.collect.need}` }; }
   if (lv.boss && !lv.bossDead) return { p: lv.boss.pos, txt: 'Derrota a ' + lv.boss.T.boss.split(',')[0].toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()) };
-  if (lv.exit) return { p: lv.exit.pos, txt: 'Llega al estandarte cristiano' };
+  if (lv.exit) return { p: lv.exit.pos, txt: lv.mode === 'carrera' ? `¡Huye al estandarte! · ${fmtT(lv.raceT)}` : 'Llega al estandarte cristiano' };
   return null;
 }
 function updateObjFlow() {
-  const o = objectiveTarget(); if (!o) return; const { W, D, grid } = lv, dist = lv.objFlow; dist.fill(1e9);
+  const o = objectiveTarget(); if (!o || !o.p) { lv.objFlow.fill(1e9); return; } const { W, D, grid } = lv, dist = lv.objFlow; dist.fill(1e9);
   const s0 = Math.floor(o.p.z / CELL) * W + Math.floor(o.p.x / CELL), q = new Int32Array(W * D); let h = 0, t = 0; dist[s0] = 0; q[t++] = s0;
   while (h < t) { const c = q[h++], cx = c % W, cz = (c / W) | 0, d = dist[c] + 1; for (const [dx, dz] of N4) { const nx = cx + dx, nz2 = cz + dz; if (nx < 0 || nz2 < 0 || nx >= W || nz2 >= D) continue; const ni = nz2 * W + nx; if (grid[ni] === 1) continue; if (dist[ni] > d) { dist[ni] = d; q[t++] = ni; } } }
 }
@@ -988,7 +1536,8 @@ function objPath(maxSteps = 200) {
 function updateObjective(dt) {
   lv.objT -= dt; if (lv.objT <= 0) { updateObjFlow(); lv.objT = 0.5; }
   const o = objectiveTarget(), el = $('obj'); if (!o) { el.style.display = 'none'; return; }
-  el.style.display = '';
+  el.style.display = ''; $('objArrow').style.visibility = o.p ? '' : 'hidden';
+  if (!o.p) { if (el._t !== o.txt) { el._t = o.txt; $('objTxt').textContent = o.txt; } return; }
   const path = objPath(6); let tx = o.p.x, tz = o.p.z;
   for (let i = path.length - 1; i >= 0; i--) { const wx = (path[i][0] + .5) * CELL, wz = (path[i][1] + .5) * CELL; if (lineOfSight(player.pos, { x: wx, z: wz })) { tx = wx; tz = wz; break; } if (i === 0) { tx = wx; tz = wz; } }
   if (path.length === 0 || lineOfSight(player.pos, o.p)) { tx = o.p.x; tz = o.p.z; }
@@ -1002,18 +1551,20 @@ function updateObjective(dt) {
 function cellV(x, z) { if (x < 0 || z < 0 || x >= lv.W || z >= lv.D) return 1; return lv.grid[z * lv.W + x]; }
 function blocked(x, z) {
   const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), v = cellV(cx, cz);
-  if (v === 1) return true; if (v === 2) { const dx = x - (cx + .5) * CELL, dz = z - (cz + .5) * CELL; return dx * dx + dz * dz < 1.3; } return false;
+  if (v === 1 || v === 3) return true; if (v === 2) { const dx = x - (cx + .5) * CELL, dz = z - (cz + .5) * CELL; return dx * dx + dz * dz < 1.3; } return false;
 }
-function collide(p, r) {
+function collide(p, r, wat = true) {
   const cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL);
+  for (const o of lv.props) { const ddx = p.x - o.x, ddz = p.z - o.z, d = Math.hypot(ddx, ddz), rr = o.r + r; if (d < rr && d > 1e-4) { p.x = o.x + ddx / d * rr; p.z = o.z + ddz / d * rr; } }
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-    const x = cx + dx, z = cz + dz, v = cellV(x, z); if (!v) continue;
+    const x = cx + dx, z = cz + dz, v = cellV(x, z); if (!v || (v === 4 && !wat)) continue;
     if (v === 2) { const ox = (x + .5) * CELL, oz = (z + .5) * CELL, rr = 1.12 + r, ddx = p.x - ox, ddz = p.z - oz, d = Math.hypot(ddx, ddz); if (d < rr && d > 1e-4) { p.x = ox + ddx / d * rr; p.z = oz + ddz / d * rr; } continue; }
     const nx = clamp(p.x, x * CELL, x * CELL + CELL), nz2 = clamp(p.z, z * CELL, z * CELL + CELL), ddx = p.x - nx, ddz = p.z - nz2, d2 = ddx * ddx + ddz * ddz;
     if (d2 < r * r) { if (d2 > 1e-8) { const d = Math.sqrt(d2); p.x += ddx / d * (r - d); p.z += ddz / d * (r - d); } else { const ox = (x + .5) * CELL, oz = (z + .5) * CELL; if (Math.abs(p.x - ox) > Math.abs(p.z - oz)) p.x = ox + Math.sign(p.x - ox) * (CELL / 2 + r); else p.z = oz + Math.sign(p.z - oz) * (CELL / 2 + r); } }
   }
 }
-function moveEnt(p, dx, dz, r) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (r * 0.7))); for (let i = 0; i < n; i++) { p.x += dx / n; p.z += dz / n; collide(p, r); } }
+function moveEnt(p, dx, dz, r, wat = true) { const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (r * 0.7))); for (let i = 0; i < n; i++) { p.x += dx / n; p.z += dz / n; collide(p, r, wat); } }
+function supportAt(x, z) { const v = cellV(Math.floor(x / CELL), Math.floor(z / CELL)); if (v !== 4) return true; for (const r of lv.rafts) if (Math.abs(x - r.x) < CELL * 0.5 && Math.abs(z - r.zc) < CELL * 0.5) return r; return null; }
 function lineOfSight(a, b) { const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), n = Math.ceil(d / 0.6); for (let i = 1; i < n; i++) { const t = i / n; if (blocked(a.x + dx * t, a.z + dz * t)) return false; } return true; }
 function updateFlow() {
   const { W, D, grid } = lv, dist = lv.flow; dist.fill(1e9);
@@ -1029,8 +1580,8 @@ function flowDir(e, out) {
 
 // =================== INPUT ===================
 const keys = {}; let mouseDX = 0, mouseDY = 0, mouseDown = false, lastInput = isTouch ? 'touch' : 'mouse';
-const touch = { jx: 0, jy: 0, jid: null, jox: 0, joy: 0, lid: null, lx: 0, ly: 0, dx: 0, dy: 0, fire: false, fid: null };
-const pad = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, prev: [], connected: false, navT: 0 };
+const touch = { jump: false, jx: 0, jy: 0, jid: null, jox: 0, joy: 0, lid: null, lx: 0, ly: 0, dx: 0, dy: 0, fire: false, fid: null };
+const pad = { jump: false, lx: 0, ly: 0, rx: 0, ry: 0, fire: false, prev: [], connected: false, navT: 0 };
 addEventListener('keydown', e => {
   keys[e.code] = true; lastInput = 'mouse';
   if (state === 'playing') { if (e.code === 'Digit1') selectWeapon(0); if (e.code === 'Digit2') selectWeapon(1); if (e.code === 'Digit3') selectWeapon(2); if (e.code === 'KeyQ') cycleWeapon(1); if (e.code === 'KeyM' || e.code === 'Tab') { toggleMap(); e.preventDefault(); } }
@@ -1057,6 +1608,7 @@ function lookMove(e) { if (e.pointerId !== touch.lid && e.pointerId !== touch.fi
 function lookEnd(e) { if (e.pointerId === touch.lid) touch.lid = null; if (e.pointerId === touch.fid) { touch.fid = null; touch.fire = false; $('tFire').classList.remove('on'); } }
 for (const [id, f] of [['tzoneR', false], ['tFire', true]]) { const el = $(id); el.addEventListener('pointerdown', e => lookStart(e, f)); el.addEventListener('pointermove', lookMove); el.addEventListener('pointerup', lookEnd); el.addEventListener('pointercancel', lookEnd); }
 $('tWeap').addEventListener('pointerdown', e => { e.stopPropagation(); cycleWeapon(1); });
+$('tJump').addEventListener('pointerdown', e => { e.stopPropagation(); touch.jump = true; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('tJump').addEventListener(ev, () => touch.jump = false);
 $('tPause').addEventListener('pointerdown', e => { e.stopPropagation(); pauseGame(); });
 // Mando
 function currentPad() { const gps = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of gps) if (g && g.connected) return g; return null; }
@@ -1070,16 +1622,16 @@ function pollPad(dt) {
   pad.lx = dz(gp.axes[0]); pad.ly = dz(gp.axes[1]); pad.rx = dz(gp.axes[2]); pad.ry = dz(gp.axes[3]);
   const any = pad.lx || pad.ly || pad.rx || pad.ry || gp.buttons.some(x => x.pressed); if (any) lastInput = 'pad';
   if (state === 'playing') {
-    pad.fire = b(7) || b(0);
-    if (jp(4) || jp(14)) cycleWeapon(-1); if (jp(5) || jp(3) || jp(15) || jp(2)) cycleWeapon(1);
+    pad.fire = b(7) || b(6) || b(2); pad.jump = b(0);
+    if (jp(4) || jp(14)) cycleWeapon(-1); if (jp(5) || jp(3) || jp(15)) cycleWeapon(1);
     if (jp(9)) pauseGame(); if (jp(8)) toggleMap();
   } else {
-    pad.fire = false;
+    pad.fire = false; pad.jump = false;
     pad.navT -= dt; const up = b(12) || pad.ly < -0.6, down = b(13) || pad.ly > 0.6, left = b(14) || pad.lx < -0.6, right = b(15) || pad.lx > 0.6;
     if ((up || left) && pad.navT <= 0) { moveFocus(-1); pad.navT = 0.22; } else if ((down || right) && pad.navT <= 0) { moveFocus(1); pad.navT = 0.22; } else if (!up && !down && !left && !right) pad.navT = 0;
     if (jp(0)) { const f = focusedBtn(); if (f) f.click(); }
     if (jp(9) && state === 'paused') resumeGame();
-    if (jp(1)) { if (state === 'paused') resumeGame(); else if (!$('sCtl').classList.contains('hidden')) $('bCtlBack').click(); }
+    if (jp(1)) { if (state === 'paused') resumeGame(); else if (!$('sCtl').classList.contains('hidden')) $('bCtlBack').click(); else if (!$('sSel').classList.contains('hidden')) $('bSelBack').click(); }
   }
   pad.prev = gp.buttons.map(x => !!(x.pressed || x.value > 0.35));
 }
@@ -1103,7 +1655,7 @@ function fireWeapon(dt, firing) {
   if (!firing || player.switchT > 0 || player.cd > 0) return;
   const w = player.w;
   if (w === 0) {
-    player.cd = 0.46; player.atkT = 0.34; player.hitDone = false; SFX.swing(); alertNear(8); if (Math.random() < 0.06) quip('pla', pick(QUIPS.cry));
+    player.cd = 0.46; player.atkT = 0.34; player.hitDone = false; SFX.swing(); alertNear(lv.mode === 'sigilo' ? 2 : 8); if (Math.random() < 0.06) quip('pla', pick(QUIPS.cry));
   } else if (w === 1) {
     if (player.oil <= 0) { player.cd = 0.4; toastMsg('¡Sin aceite! Busca botellas 🫙', 1.2); selectWeapon(player.saus > 0 && player.has[2] ? 2 : 0); return; }
     player.cd = 0.045; player.oil--;
@@ -1126,7 +1678,7 @@ function meleeHit() {
   for (const e of lv.enemies) {
     if (e.dead) continue; tmpV.subVectors(e.pos, player.pos); tmpV.y = 0; const d = tmpV.length();
     if (d - e.r > 2.4) continue; tmpV.normalize(); if (tmpV.dot(fwd) < 0.45 && d > e.r + 0.4) continue;
-    hurtEnemy(e, 48, tmpV.multiplyScalar(5)); hit = true;
+    const stab = lv.mode === 'sigilo' && e.state === 'idle' && !e.T.boss; hurtEnemy(e, stab ? 9999 : 48, tmpV.multiplyScalar(5)); hit = true; if (stab) toastMsg('¡Golpe silencioso!', 1);
     const hp = e.pos.clone(); hp.y = (e.T.fly ? e.pos.y : 0) + e.h * 0.6;
     burst(hp.x, hp.y, hp.z, 14, { add: false, sp: 4, life: 0.6, s0: 0.25, s1: 0.1, col: [0.55, 0.06, 0.05], grav: 12 });
   }
@@ -1134,12 +1686,12 @@ function meleeHit() {
 }
 
 // =================== ENEMIGOS: LÓGICA ===================
-function wake(e) { if (e.state !== 'idle') return; e.state = 'chase'; if (e.T.boss) { bossStart(e); } else { if (Math.random() < 0.6) SFX.alert(e.pos); if (Math.random() < 0.35) quip(e.T.name, pick(QUIPS.enemy)); } }
+function wake(e) { if (e.state !== 'idle') return; e.state = 'chase'; if (lv.mode === 'sigilo' && !lv.alarm && !e.T.boss) raiseAlarm(e); if (e.T.boss) { bossStart(e); } else { if (Math.random() < 0.6) SFX.alert(e.pos); if (Math.random() < 0.35) quip(e.T.name, pick(QUIPS.enemy)); } }
 function bossStart(e) { lv.bossActive = e; lv.checkpoint = { x: player.pos.x, z: player.pos.z, yaw: player.yaw }; $('bossbar').classList.remove('hidden'); $('bossbar').querySelector('.bname').textContent = e.T.boss; SFX.roar(); bossMusic = true; shake(0.4); toastMsg('⚔️ ' + e.T.boss + ' ⚔️', 2.5); quip(e.T.boss.split(',')[0], BOSSQ[e.type], 3.5, true); }
 function hurtEnemy(e, dmg, knock) {
-  if (e.dead) return; if (dmg > 8 && Math.random() < 0.5) bloodDecal(e.pos.x + rand(-0.8, 0.8), e.pos.z + rand(-0.8, 0.8), rand(0.4, 0.9)); e.hp -= dmg * PLAYER_ATK; e.flashT = 0.12; if (knock && !e.T.boss) e.knock.add(knock); wake(e);
+  if (e.dead) return; if (dmg > 8 && Math.random() < 0.5) bloodDecal(e.pos.x + rand(-0.8, 0.8), e.pos.z + rand(-0.8, 0.8), rand(0.4, 0.9)); e.hp -= dmg * PLAYER_ATK; e.flashT = 0.12; if (knock && !e.T.boss) e.knock.add(knock);
+  if (e.hp <= 0) { killEnemy(e); return; } wake(e);
   if (Math.random() < 0.5) SFX.enemyHit(e.pos);
-  if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
   e.dead = true; e.deadT = 0; lv.kills++; bloodDecal(e.pos.x - Math.sin(e.g.rotation.y) * 0.8 * (e.T.scale || 1), e.pos.z - Math.cos(e.g.rotation.y) * 0.8 * (e.T.scale || 1), 1.6 * (e.T.scale || 1), true); lv.corpses.push(e); if (lv.corpses.length > 8) { const c = lv.corpses.shift(); scene.remove(c.g); scene.remove(c.blob); } registerKill(); SFX.die(e.pos); if (!e.T.boss && Math.random() < 0.7) quip('pla', pick(Math.random() < 0.25 ? (player.w === 1 ? QUIPS.oil : player.w === 2 ? QUIPS.saus : QUIPS.bone) : QUIPS.kill));
@@ -1181,6 +1733,13 @@ function updateEnemies(dt) {
     if (e.burn > 0) { e.burn -= dt; e.hp -= 13 * PLAYER_ATK * dt; if (Math.random() < dt * 30) fire.spawn(e.pos.x + rand(-e.r, e.r), (e.T.fly ? e.pos.y : 0) + rand(0.2, e.h), e.pos.z + rand(-e.r, e.r), 0, rand(1.5, 3), 0, 0.5, 0.7, 0.1, 4, 1.5, 0.3); if (e.hp <= 0) { killEnemy(e); continue; } }
     const toP = toPv.subVectors(player.pos, e.pos); toP.y = 0; const dist = toP.length(); toP.normalize();
     e.losT -= dt; if (e.losT <= 0) { e.los = dist < 40 && lineOfSight(e.pos, player.pos); e.losT = 0.2 + Math.random() * 0.1; }
+    if (e.state === 'idle' && lv.mode === 'sigilo' && !lv.alarm) {
+      const pm = patrol(e, dt), facing = toP.x * Math.sin(e.g.rotation.y) + toP.z * Math.cos(e.g.rotation.y);
+      if ((e.los && dist < 11 && facing > 0.4) || dist < 2.2) e.suspect = (e.suspect || 0) + dt * (dist < 5 ? 3 : 1.3); else e.suspect = Math.max(0, (e.suspect || 0) - dt * 0.6);
+      if (e.suspect > 0.25) lv.seenT = 0.3;
+      if (e.suspect >= 1) wake(e);
+      animEnemy(e, dt, pm); continue;
+    }
     if (e.state === 'idle') { if ((e.los && dist < 32) || dist < 13) wake(e); animEnemy(e, dt, 0); idleBob(e); continue; }
     e.cd -= dt; let moving = 0;
     if (e.T.boss) moving = bossAI(e, dt, dist, toP);
@@ -1213,15 +1772,27 @@ function updateEnemies(dt) {
   // separación
   const es = lv.enemies; for (let i = 0; i < es.length; i++) { const a = es[i]; if (a.dead) continue; for (let j = i + 1; j < es.length; j++) { const b = es[j]; if (b.dead) continue; const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), m = a.r + b.r; if (d < m && d > 1e-4) { const push = (m - d) / 2, nx = dx / d, nz2 = dz / d; const wa = a.T.boss ? 0.1 : 1, wb = b.T.boss ? 0.1 : 1; a.pos.x -= nx * push * wa; a.pos.z -= nz2 * push * wa; b.pos.x += nx * push * wb; b.pos.z += nz2 * push * wb; collide(a.pos, a.r); collide(b.pos, b.r); } } }
   // empuje jugador-enemigo
-  for (const e of es) { if (e.dead) continue; const dx = player.pos.x - e.pos.x, dz = player.pos.z - e.pos.z, d = Math.hypot(dx, dz), m = e.r + 0.35; if (d < m && d > 1e-4) { player.pos.x += dx / d * (m - d); player.pos.z += dz / d * (m - d); collide(player.pos, 0.35); } }
+  for (const e of es) { if (e.dead) continue; const dx = player.pos.x - e.pos.x, dz = player.pos.z - e.pos.z, d = Math.hypot(dx, dz), m = e.r + 0.35; if (d < m && d > 1e-4) { player.pos.x += dx / d * (m - d); player.pos.z += dz / d * (m - d); collide(player.pos, 0.35, false); } }
+}
+function patrol(e, dt) {
+  if (!e.pat) e.pat = { t: rand(1, 4), dir: e.g.rotation.y };
+  e.pat.t -= dt; if (e.pat.t <= 0) { e.pat.dir += Math.PI + rand(-0.7, 0.7); e.pat.t = rand(3, 5); }
+  const sp = e.speed * 0.28, bx = e.pos.x, bz = e.pos.z; moveEnt(e.pos, Math.sin(e.pat.dir) * sp * dt, Math.cos(e.pat.dir) * sp * dt, e.r);
+  if (Math.hypot(e.pos.x - bx, e.pos.z - bz) < sp * dt * 0.3) e.pat.t = Math.min(e.pat.t, 0.05);
+  let d = e.pat.dir - e.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); e.g.rotation.y += d * Math.min(1, dt * 3); return 0.5;
+}
+function raiseAlarm(src) {
+  if (lv.alarm) return; lv.alarm = true; toastMsg('🚨 ¡ALARMA! Te han descubierto', 2.5); SFX.roar(); lv.waveT = 2;
+  quip(src.T.name, '¡Alarma! ¡Hay un cristiano infiltrado!', 2.5, true);
+  for (const e of lv.enemies) if (!e.dead && e.state === 'idle' && e.pos.distanceTo(player.pos) < 35) { e.state = 'chase'; }
 }
 function idleBob(e) { if (e.T.fly) e.pos.y = e.T.fly + Math.sin(e.t * 3) * 0.25; }
 function animEnemy(e, dt, moving) {
   const P = e.parts, s = Math.sin(e.t * (e.T.boss ? 6 : e.type === 'murcielago' ? 13 : 9)) * moving, atk = e.atk > 0 ? 1 - e.atk / (e.T.wind || 0.6) : 0;
   let aL = -s * 0.5, aR = s * 0.5, lean = 0;
-  if (e.type === 'caballero' && e.mode === 'charge') { const c = Math.sin(e.t * 16); P.legL.rotation.x = c * 0.9; P.legR.rotation.x = -c * 0.9; lean = 0.35; aR = -1.5; }
+  if ((e.T.ai || e.type) === 'caballero' && e.mode === 'charge') { const c = Math.sin(e.t * 16); P.legL.rotation.x = c * 0.9; P.legR.rotation.x = -c * 0.9; lean = 0.35; aR = -1.5; }
   else { P.legL.rotation.x = s * 0.7; P.legR.rotation.x = -s * 0.7; }
-  switch (e.type) {
+  switch (e.T.ai || e.type) {
     case 'esqueleto': aL = -0.9; if (e.atk > 0) aR = -2.6 + atk * 2.6; break;
     case 'murcielago': aL = -0.6; aR = e.atk > 0 ? -1.2 - atk * 0.4 : -1.0; break;
     case 'arquero': aL = -1.5; aR = e.atk > 0 ? -1.6 + atk * 0.4 : -1.2; break;
@@ -1239,7 +1810,8 @@ function randomFloorNear(cx, cz, rmin, rmax) {
 }
 function bossAI(e, dt, dist, toP) {
   const rage = e.hp < e.maxHp * 0.5 ? 1.35 : 1; let moving = 0;
-  if (e.type === 'golem') {
+  const ai = e.T.ai || e.type;
+  if (ai === 'golem') {
     if (e.atk > 0) { e.atk -= dt; if (e.atk <= 0) {
       if (e.mode === 'slam') { SFX.slam(); shake(0.7); rumble(1, 0.8, 400); const fx = e.pos.x + toP.x * 1.8, fz = e.pos.z + toP.z * 1.8;
         for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2; goo.spawn(fx, 0.2, fz, Math.cos(a) * 9, rand(0.5, 2), Math.sin(a) * 9, 0.8, 0.6, 1.4, 0.6, 0.55, 0.42, 3, 2, 0.8); }
@@ -1249,7 +1821,7 @@ function bossAI(e, dt, dist, toP) {
     else if (dist < 5.2 && e.cd <= 0) { e.mode = 'slam'; e.atk = 0.85 / rage; e.T.wind = e.atk; e.cd = 2.0 / rage; }
     else if (e.los && dist > 7 && e.cd <= 0) { e.mode = 'throw'; e.atk = 0.6; e.T.wind = 0.6; e.cd = 2.4 / rage; }
     else { const s = e.los ? steer.copy(toP) : flowDir(e, steer); moveEnt(e.pos, s.x * e.speed * rage * dt, s.z * e.speed * rage * dt, e.r); moving = 1; }
-  } else if (e.type === 'caballero') {
+  } else if (ai === 'caballero') {
     e.modeT -= dt;
     if (e.mode === 'windup') { if (e.modeT <= 0) { e.mode = 'charge'; e.modeT = 1.3; e.dir.copy(toP); e.hitP = false; SFX.alert(e.pos); } }
     else if (e.mode === 'charge') {
@@ -1267,10 +1839,10 @@ function bossAI(e, dt, dist, toP) {
       else { const s = e.los ? steer.copy(toP) : flowDir(e, steer); moveEnt(e.pos, s.x * e.speed * rage * dt, s.z * e.speed * rage * dt, e.r); moving = 1; }
     }
     if (e.mode === 'charge') { e.g.rotation.y = Math.atan2(e.dir.x, e.dir.z); }
-  } else if (e.type === 'hechicero') {
+  } else if (ai === 'hechicero') {
     e.modeT -= dt;
     const thr = e.phase === 0 ? 0.66 : e.phase === 1 ? 0.33 : -1;
-    if (e.hp < e.maxHp * thr) { e.phase++; toastMsg('¡El Comandante llama a su guardia!', 2); quip(e.T.boss.split(',')[0], '¡Guardias! ¡A mí! ¡Matad al cristiano!', 2.5, true); SFX.roar();
+    if (e.hp < e.maxHp * thr) { e.phase++; toastMsg('¡' + e.T.boss + ' llama a su guardia!', 2); quip(e.T.boss.split(',')[0], '¡Guardias! ¡A mí! ¡Matad al cristiano!', 2.5, true); SFX.roar();
       for (let i = 0; i < 3 + e.phase; i++) { const p = randomFloorNear(e.pos.x, e.pos.z, 2.5, 6); if (p) { const s = spawnEnemy('esqueleto', p[0], p[1], 1.5); s.summoned = true; s.state = 'chase'; lv.total++; burst(p[0], 1, p[1], 30, { add: true, sp: 3, life: 0.8, s0: 1, s1: 0.2, col: [0.5, 0.45, 0.38], lift: 2, add: false }); } } }
     if (e.atk > 0) { e.atk -= dt; if (e.atk <= 0) { const n = e.phase >= 2 ? 7 : 5; for (let i = 0; i < n; i++) { const d = aimAt(e, 1.2).applyAxisAngle(new THREE.Vector3(0, 1, 0), (i - (n - 1) / 2) * 0.16); enemyShoot(e, 'flecha', d, 22 * rage, { dmg: 13, y: 2.8 }); } } }
     else if (e.modeT <= 0 && (dist < 6 || Math.random() < 0.5)) {
@@ -1321,7 +1893,7 @@ function updateProjectiles(dt) {
     if (p.kind === 'nafta') { p.m.rotation.x += dt * 6; if (Math.random() < 0.7) fire.spawn(p.p.x, p.p.y + 0.2, p.p.z, rand(-.3, .3), rand(.5, 1.5), rand(-.3, .3), 0.3, 0.5, 0.1, 4, 1.6, 0.3); }
     else { tmpV.copy(p.v).normalize(); p.m.quaternion.setFromUnitVectors(UPV, tmpV); }
     const dx = p.p.x - player.pos.x, dz = p.p.z - player.pos.z;
-    const hitP = dx * dx + dz * dz < (0.45 + p.r) ** 2 && p.p.y < 2 && p.p.y > -0.2;
+    const hitP = dx * dx + dz * dz < (0.45 + p.r) ** 2 && p.p.y < 2 + player.y && p.p.y > player.y - 0.2;
     const hitW = blocked(p.p.x, p.p.z) || p.p.y < 0.05 || p.p.y > 9;
     if (hitP || hitW || boom) {
       if (p.kind === 'nafta') {
@@ -1364,10 +1936,12 @@ function updateItems(dt) {
       case 'aceite': if (!player.has[1] || player.oil >= WEAPONS[1].max) ok = false; else { player.oil = Math.min(WEAPONS[1].max, player.oil + 60); msg = '+60 Aceite de bacon'; } break;
       case 'salch': if (!player.has[2] || player.saus >= WEAPONS[2].max) ok = false; else { player.saus = Math.min(WEAPONS[2].max, player.saus + 6); msg = '+6 Salchichas explosivas'; } break;
       case 'armaAceite': player.has[1] = true; player.oil = Math.max(player.oil, 120); selectWeapon(1); msg = '¡ACEITE DE BACON!<br><small>Chorro hirviendo que quema al enemigo · Arma 2</small>'; SFX.weapon(); break;
+      case 'llave1': case 'llave2': case 'llave3': { const n = kind.slice(-1); player.keys.add(n); msg = `¡LLAVE DE ${METAL[n].toUpperCase()}!<br><small>Abre el portón de ${METAL[n]}</small>`; SFX.weapon(); quip('pla', '¡Una llave! Ahora a por el portón.', 2, true); lv.objT = 0; break; }
+      case 'objeto': { const c = LEVELS[levelIdx].collect; lv.got++; msg = `${c.name.toUpperCase()} ${lv.got}/${c.need}`; SFX.weapon(); if (lv.got >= c.need) { msg += '<br><small>¡Listo! Ahora ve al estandarte</small>'; quip('pla', c.name === 'carta' ? '¡Ya tengo los planes del califa!' : '¡Ballestas inutilizadas! ¡Vamos!', 2.5, true); } lv.objT = 0; break; }
       case 'armaSalch': player.has[2] = true; player.saus = Math.max(player.saus, 12); selectWeapon(2); msg = '¡SALCHICHAS EXPLOSIVAS!<br><small>Rebotan y revientan en área · Arma 3 · ¡No las lances muy cerca!</small>'; SFX.weapon(); break;
     }
     if (!ok) continue;
-    if (!it.weapon) SFX.pickup(); toastMsg(msg, it.weapon ? 3.5 : 1.4); setFace('😤', 0.8); if (it.weapon) quip('pla', it.kind === 'armaAceite' ? '¡Aceite hirviendo! ¡Que se preparen!' : '¡Salchichas explosivas! ¡Esto va a ser una fiesta!', 2.5, true);
+    if (!it.weapon) SFX.pickup(); toastMsg(msg, it.weapon ? 3.5 : 1.4); setFace('😤', 0.8); if (it.kind.startsWith('arma')) quip('pla', it.kind === 'armaAceite' ? '¡Aceite hirviendo! ¡Que se preparen!' : '¡Salchichas explosivas! ¡Esto va a ser una fiesta!', 2.5, true);
     burst(it.pos.x, it.pos.y, it.pos.z, 20, { add: true, sp: 3, life: 0.5, s0: 0.4, s1: 0.05, col: [3, 2.2, 0.8] });
     lv.group.remove(it.g); lv.items.splice(i, 1); hudDirty = true;
   }
@@ -1376,17 +1950,24 @@ function flashHeal() { const h = $('heal'); h.style.transition = 'none'; h.style
 
 // =================== HUD ===================
 let hudDirty = true, msgT = 0, lastHud = '';
+function statusTxt() {
+  let s = ''; if (lv.mode === 'llaves') s += '  🔑 ' + ['1', '2', '3'].map(k => player.keys && player.keys.has(k) ? METAL[k][0].toUpperCase() : '·').join(' ');
+  const c = LEVELS[levelIdx].collect; if (c) s += `  📜 ${lv.got}/${c.need}`;
+  if (lv.mode === 'palancas') s += `  ⚙ ${lv.leverNext}/3`;
+  if (lv.mode === 'sigilo') s += lv.alarm ? '  🚨 ALARMA' : lv.seenT > 0 ? '  ⚠ ¡TE VEN!' : '  👁 Oculto';
+  return s;
+}
 function setFace(f, t) { player.faceMood = f; player.faceT = t; }
 function updateHUD(dt) {
   if (player.faceT > 0) player.faceT -= dt; else player.faceMood = '';
   const face = player.hp <= 0 ? '💀' : player.faceMood || (player.hp > 70 ? '😠' : player.hp > 35 ? '😤' : '🥵');
   const w = player.w, W2 = WEAPONS[w], ammo = W2.key ? player[W2.key] : '∞';
-  const key = [Math.ceil(player.hp), face, w, ammo, player.has.join(), lv.kills, lv.total, lv.bossActive ? Math.ceil(lv.bossActive.hp) : -1].join('|');
+  const key = [statusTxt(), Math.ceil(player.hp), face, w, ammo, player.has.join(), lv.kills, lv.total, lv.bossActive ? Math.ceil(lv.bossActive.hp) : -1].join('|');
   if (key !== lastHud) {
     lastHud = key; $('hp').textContent = Math.ceil(player.hp); $('hp').style.color = player.hp > 35 ? '' : '#ff5a4a'; $('face').textContent = face;
     $('wpname').textContent = W2.name; $('ammo').textContent = ammo;
     [...$('wslots').children].forEach((s, i) => { s.className = (player.has[i] ? 'own' : '') + (i === w ? ' on' : ''); });
-    $('kills').textContent = `☠ ${lv.kills}`;
+    $('kills').textContent = `☠ ${lv.kills}` + statusTxt();
     if (lv.bossActive) $('bossbar').querySelector('.bfill').style.width = Math.max(0, lv.bossActive.hp / lv.bossActive.maxHp * 100) + '%';
   }
   updateQuip(dt); drawMap(dt);
@@ -1411,12 +1992,15 @@ function drawMap(dt) {
   for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
     const v = grid[z * W + x], sn = lv.seen[z * W + x];
     if (v === 1) { let edge = false; for (const [dx, dz] of N4) { const nx = x + dx, nz2 = z + dz; if (nx >= 0 && nz2 >= 0 && nx < W && nz2 < D && grid[nz2 * W + nx] !== 1) edge = true; } if (!edge) continue; }
-    g.fillStyle = v === 1 ? (sn ? '#d9a845' : '#6a5028') : v === 2 ? (sn ? '#8a6a2e' : '#4a3a20') : (sn ? 'rgba(150,115,75,.6)' : 'rgba(80,60,40,.45)'); g.fillRect(ox + x * sc, oz + z * sc, sc + 0.5, sc + 0.5);
+    g.fillStyle = v === 4 ? 'rgba(60,140,180,.7)' : v === 1 ? (sn ? '#d9a845' : '#6a5028') : v === 2 ? (sn ? '#8a6a2e' : '#4a3a20') : (sn ? 'rgba(150,115,75,.6)' : 'rgba(80,60,40,.45)'); g.fillRect(ox + x * sc, oz + z * sc, sc + 0.5, sc + 0.5);
   }
   const P = (x, z) => [ox + x / CELL * sc, oz + z / CELL * sc], seenAt = (x, z) => lv.seen[Math.floor(z / CELL) * W + Math.floor(x / CELL)];
   const path = objPath(); if (path.length) { g.strokeStyle = '#ffd040'; g.lineWidth = big ? 3 : 4; g.setLineDash([6, 5]); g.beginPath(); const [sx, sy] = P(player.pos.x, player.pos.z); g.moveTo(sx, sy); for (const [cx, cz] of path) { const [x, y] = P((cx + .5) * CELL, (cz + .5) * CELL); g.lineTo(x, y); } g.stroke(); g.setLineDash([]); }
   for (const it of lv.items) { if (!seenAt(it.pos.x, it.pos.z)) continue; const [x, y] = P(it.pos.x, it.pos.z); g.fillStyle = it.weapon ? '#ffe14a' : it.kind === 'jamon' ? '#5cff7a' : '#ffa040'; g.beginPath(); g.arc(x, y, it.weapon ? 6 : 4, 0, 7); g.fill(); }
-  if (lv.exit) { const [x, y] = P(lv.exit.pos.x, lv.exit.pos.z); g.fillStyle = (!lv.boss || lv.bossDead) ? '#ffd040' : '#ff4030'; g.fillRect(x - 3, y - 8, 6, 16); g.fillRect(x - 8, y - 4, 16, 5); }
+  for (const d of lv.doors) if (!d.open) { const [x, y] = P((d.x + .5) * CELL, (d.z + .5) * CELL); g.fillStyle = d.key === 'G' ? '#888' : { 1: '#cd7f32', 2: '#e0e0e8', 3: '#ffcf40' }[d.key]; g.fillRect(x - sc / 2, y - sc / 2, sc, sc); }
+  for (const l of lv.levers) { const [x, y] = P(l.pos.x, l.pos.z); g.fillStyle = l.pulled ? '#5cff7a' : '#ff9a40'; g.fillRect(x - 4, y - 4, 8, 8); }
+  for (const r of lv.rafts) { const [x, y] = P(r.x, r.zc); g.fillStyle = '#a07040'; g.fillRect(x - sc * 0.45, y - sc * 0.45, sc * 0.9, sc * 0.9); }
+  if (lv.exit) { const [x, y] = P(lv.exit.pos.x, lv.exit.pos.z); g.fillStyle = exitOpen() ? '#ffd040' : '#ff4030'; g.fillRect(x - 3, y - 8, 6, 16); g.fillRect(x - 8, y - 4, 16, 5); }
   for (const e of lv.enemies) { if (e.dead) continue; if (!e.T.boss && !e.los && e.state === 'idle') continue; const [x, y] = P(e.pos.x, e.pos.z); g.fillStyle = e.T.boss ? '#ff2020' : '#ff5a4a'; g.beginPath(); g.arc(x, y, e.T.boss ? 8 : 4.5, 0, 7); g.fill(); }
   const [px, py] = P(player.pos.x, player.pos.z), a = -player.yaw;
   g.save(); g.translate(px, py); g.rotate(a); g.fillStyle = '#ffffff'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.closePath(); g.stroke(); g.fill(); g.restore();
@@ -1442,22 +2026,34 @@ function update(dt) {
   const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), speed = keys.ShiftLeft ? 9.5 : 8;
   const tx = (-sy * mz + cy * mx) * speed, tz = (-cy * mz - sy * mx) * speed, k = 1 - Math.exp(-dt * 11);
   player.vel.x = lerp(player.vel.x, tx, k); player.vel.z = lerp(player.vel.z, tz, k);
-  moveEnt(player.pos, player.vel.x * dt, player.vel.z * dt, 0.35);
+  moveEnt(player.pos, player.vel.x * dt, player.vel.z * dt, 0.35, false);
+  // ---- salto, agua y balsas
+  for (const r of lv.rafts) { if (r.wait > 0) { r.wait -= dt; r.vx = 0; } else { r.vx = r.dir * 3.2; r.x += r.vx * dt; if (r.x >= r.max) { r.x = r.max; r.dir = -1; r.wait = 1.6; } else if (r.x <= r.min) { r.x = r.min; r.dir = 1; r.wait = 1.6; } } r.m.position.x = r.x; }
+  if (lv.water) lv.water.normalMap.offset.set(lv.time * 0.02, lv.time * 0.035);
+  { const sup = supportAt(player.pos.x, player.pos.z), jumpNow = !!(keys.Space || touch.jump || pad.jump);
+    if (jumpNow && !player.jumpHeld && player.grounded) { player.vy = 8.4; player.grounded = false; SFX.jump(); }
+    player.jumpHeld = jumpNow;
+    if (player.grounded && !sup) { player.grounded = false; player.vy = 0; }
+    if (!player.grounded) { player.vy -= 22 * dt; player.y += player.vy * dt; if (player.vy <= 0 && player.y <= 0 && player.y > -0.35 && sup) { player.y = 0; player.vy = 0; player.grounded = true; SFX.step(); } }
+    if (player.grounded && sup && sup !== true) moveEnt(player.pos, sup.vx * dt, 0, 0.35, false);
+    if (player.grounded && sup === true) player.lastSafe.set(player.pos.x, 0, player.pos.z);
+    if (player.y < -1.5) fallInWater(); }
   const sp = Math.hypot(player.vel.x, player.vel.z);
   player.bob += sp * dt * 1.25; player.stepT -= sp * dt; if (player.stepT <= 0 && sp > 2) { SFX.step(); player.stepT = 2.6; }
   // ---- armas
   if (player.switchT > 0) { player.switchT -= dt; if (player.switchT <= 0.16 && player.nextW >= 0) { player.w = player.nextW; player.nextW = -1; vms.forEach((v, i) => v.visible = i === player.w); } }
-  const firing = mouseDown || keys.Space || keys.KeyF || touch.fire || pad.fire;
+  const firing = mouseDown || keys.KeyF || touch.fire || pad.fire; player.firing = firing;
   fireWeapon(dt, firing);
   if (player.atkT > 0) { player.atkT -= dt; if (player.w === 0 && !player.hitDone && player.atkT < 0.22) { player.hitDone = true; meleeHit(); } }
   updateEnemies(dt); updateProjectiles(dt); updateItems(dt);
-  if (!lv.bossDead && lv.time > 3) { lv.waveT -= dt; if (lv.waveT <= 0) spawnWave(); }
+  if (!lv.bossDead && lv.time > 3 && (lv.mode !== 'sigilo' || lv.alarm) && !(lv.mode === 'supervivencia' && lv.survDone && !lv.boss)) { lv.waveT -= dt * (lv.mode === 'supervivencia' && !lv.survDone ? 2.2 : lv.mode === 'carrera' ? 1.7 : 1); if (lv.waveT <= 0) spawnWave(); }
+  updateModes(dt);
   updateObjective(dt);
   if (DF().regen && player.hp > 0 && player.hp < DF().regen && lv.time - (player.lastHit || -9) > 4) { player.hp = Math.min(DF().regen, player.hp + 6 * dt); }
   // ---- salida
   if (lv.exit) {
-    const ex = lv.exit, open = !lv.boss || lv.bossDead; ex.beam.material.opacity = 0.18 + Math.sin(lv.time * 3) * 0.06; ex.ring.rotation.z += dt;
-    if (Math.hypot(ex.pos.x - player.pos.x, ex.pos.z - player.pos.z) < 2) { if (open) levelComplete(); else if (msgT <= 0) toastMsg('Derrota al jefe para abrir el estandarte', 1.5); }
+    const ex = lv.exit, open = exitOpen(); ex.beam.material.color.set(open ? 0xffc040 : 0xff3020); ex.ring.material.color.set(open ? 0xffc040 : 0xff3020); ex.beam.material.opacity = 0.18 + Math.sin(lv.time * 3) * 0.06; ex.ring.rotation.z += dt;
+    if (Math.hypot(ex.pos.x - player.pos.x, ex.pos.z - player.pos.z) < 2) { if (open) levelComplete(); else if (msgT <= 0) toastMsg(exitLockedMsg(), 1.5); }
   }
   // ---- luces de antorchas (las más cercanas)
   lv.lightT = (lv.lightT || 0) - dt;
@@ -1472,7 +2068,7 @@ function update(dt) {
 }
 function placeCamera(dt) {
   const bobY = Math.sin(player.bob * 2) * 0.06 * Math.min(1, Math.hypot(player.vel.x, player.vel.z) / 6);
-  camera.position.set(player.pos.x, 1.62 + bobY, player.pos.z);
+  camera.position.set(player.pos.x, 1.62 + bobY + (player.y || 0), player.pos.z);
   if (shakeAmt > 0) { camera.position.x += rand(-1, 1) * shakeAmt * 0.12; camera.position.y += rand(-1, 1) * shakeAmt * 0.12; camera.position.z += rand(-1, 1) * shakeAmt * 0.12; shakeAmt = Math.max(0, shakeAmt - dt * 2.5); }
   camera.rotation.set(player.pitch, player.yaw, 0);
   // viewmodel
@@ -1481,7 +2077,7 @@ function placeCamera(dt) {
   v.position.x += Math.cos(player.bob) * 0.012 * sp; v.position.y += Math.abs(Math.sin(player.bob)) * 0.012 * sp;
   if (player.switchT > 0) { const k = player.switchT > 0.16 ? (0.32 - player.switchT) / 0.16 : player.switchT / 0.16; v.position.y -= k * 0.25; v.rotation.x -= k * 0.6; }
   if (player.w === 0 && player.atkT > 0) { const t = 1 - player.atkT / 0.34, s = Math.sin(t * Math.PI); v.rotation.x -= s * 1.1; v.rotation.z += s * 1.3; v.position.x -= s * 0.12; v.position.z -= s * 0.08; v.position.y += s * 0.03; }
-  if (player.w === 1) { const f = v.userData.flame; const on = (mouseDown || keys.Space || touch.fire || pad.fire) && player.oil > 0; f.scale.setScalar(on ? 0.07 + Math.random() * 0.03 : 0.035 + Math.random() * 0.01); if (on) { v.position.x += rand(-1, 1) * 0.003; v.position.y += rand(-1, 1) * 0.003; } }
+  if (player.w === 1) { const f = v.userData.flame; const on = player.firing && player.oil > 0; f.scale.setScalar(on ? 0.07 + Math.random() * 0.03 : 0.035 + Math.random() * 0.01); if (on) { v.position.x += rand(-1, 1) * 0.003; v.position.y += rand(-1, 1) * 0.003; } }
   if (player.w === 2) { const t = Math.max(0, player.atkT / 0.3); v.position.z += t * 0.07; v.rotation.x += t * 0.25; v.userData.ammo.visible = player.cd < 0.4 && player.saus > 0; }
   flash.intensity *= Math.exp(-dt * 12);
 }
@@ -1503,7 +2099,8 @@ function loop(now) {
 }
 
 // =================== ESTADOS / PANTALLAS ===================
-const SCREENS = ['sTitle', 'sCtl', 'sStory', 'sPause', 'sDead', 'sDone', 'sWin'];
+const SCREENS = ['sTitle', 'sCtl', 'sSel', 'sStory', 'sPause', 'sDead', 'sDone', 'sWin'];
+const MODE_NAME = { combate: 'Combate y jefe', supervivencia: 'Supervivencia', sigilo: 'Sigilo', llaves: 'Llaves y portones', carrera: 'Contrarreloj', palancas: 'Acertijo de palancas', plataformas: 'Saltos y balsas' };
 function show(id) { SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id)); document.querySelectorAll('button.focus').forEach(b => b.classList.remove('focus')); if (id && (lastInput === 'pad' || pad.connected)) setTimeout(() => moveFocus(0), 30); }
 function setPlayingUI(on) { vmRoot.visible = on || state === 'paused'; $('hud').classList.toggle('hidden', !on); $('touch').classList.toggle('hidden', !(on && isTouch)); checkRotate(); }
 function checkRotate() { $('rotate').classList.toggle('hidden', !(isTouch && state === 'playing' && innerHeight > innerWidth)); }
@@ -1515,7 +2112,7 @@ function goTitle() {
   player.yaw = 0.4;
 }
 function showStory(idx) {
-  state = 'story'; setPlayingUI(false); $('stTitle').textContent = LEVELS[idx].title; $('stText').innerHTML = LEVELS[idx].story; show('sStory');
+  state = 'story'; setPlayingUI(false); $('stTitle').textContent = LEVELS[idx].title; $('stMode').textContent = '— ' + (MODE_NAME[LEVELS[idx].mode] || '') + ' —'; $('stText').innerHTML = LEVELS[idx].story; show('sStory');
   $('bStory').onclick = () => startLevel(idx);
 }
 function loadoutFor(idx, fresh) {
@@ -1532,7 +2129,7 @@ function startLevel(idx, fresh = false) {
   buildLevel(idx); lv.dirty = true;
   state = 'playing'; show(null); setPlayingUI(true); hudDirty = true; lastHud = '';
   $('lvname').textContent = LEVELS[idx].name; $('bossbar').classList.add('hidden'); bossMusic = false;
-  toastMsg(LEVELS[idx].title, 3); quipCD = 0; setTimeout(() => { if (state === 'playing') quip('pla', ['¡Por Pelayo y por la Virgen de Covadonga!', '¡Por Castilla, Aragón y Navarra! ¡Deus vult!', '¡Por los Reyes Católicos! ¡Granada será cristiana!'][idx], 3, true); }, 2500);
+  toastMsg(LEVELS[idx].title, 3); quipCD = 0; setTimeout(() => { if (state === 'playing') quip('pla', LEVELS[idx].cry, 3, true); }, 2500);
   if (isTouch) { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) {} }
   else if (lastInput === 'mouse') canvas.requestPointerLock?.();
 }
@@ -1541,7 +2138,7 @@ function pauseGame() { if (state !== 'playing') return; state = 'paused'; show('
 function resumeGame() { state = 'playing'; show(null); setPlayingUI(true); last = performance.now(); if (!isTouch && lastInput === 'mouse') canvas.requestPointerLock?.(); }
 function playerDie() {
   state = 'dead'; setPlayingUI(false); bossMusic = false; if (AU.sizzle) AU.sizzle.gain.value = 0; if (document.pointerLockElement) document.exitPointerLock();
-  const t = ['Has caído en combate. ¡Levántate, que la Reconquista no espera!', 'El enemigo celebra tu caída... por ahora.', 'Ocho siglos de guerra no se ganan en un día. ¡Otra vez!', 'Pelayo no se rindió en Covadonga. Tú tampoco.'];
+  const t = lv.failText ? [lv.failText] : ['Has caído en combate. ¡Levántate, que la Reconquista no espera!', 'El enemigo celebra tu caída... por ahora.', 'Ocho siglos de guerra no se ganan en un día. ¡Otra vez!', 'Pelayo no se rindió en Covadonga. Tú tampoco.'];
   $('deadTxt').textContent = t[Math.floor(Math.random() * t.length)];
   $('bRevive').classList.toggle('hidden', !lv.checkpoint);
   setTimeout(() => show('sDead'), 700); rumble(1, 1, 500);
@@ -1583,6 +2180,12 @@ function updateOptBtns() {
 $('bPlay').onclick = () => { auInit(); levelStartLoadout = null; player.has = [true, false, false]; loadoutFor(0, true); showStory(0); $('bStory').onclick = () => startLevel(0, true); };
 $('bCont').onclick = () => { auInit(); const n = store.get('nivel', 0); levelStartLoadout = null; loadoutFor(n, true); showStory(n); $('bStory').onclick = () => startLevel(n, true); };
 $('bShare').onclick = share; $('bShare2').onclick = share;
+$('bSel').onclick = () => {
+  const max = store.get('nivel', 0), el = $('selList'); el.innerHTML = '';
+  LEVELS.forEach((L, i) => { const b = document.createElement('button'); const lock = i > max; b.className = lock ? 'lock' : ''; b.innerHTML = `${lock ? '🔒 ' : ''}${L.name}<small>${MODE_NAME[L.mode] || ''}</small>`; if (!lock) b.onclick = () => { auInit(); levelStartLoadout = null; loadoutFor(i, true); showStory(i); $('bStory').onclick = () => startLevel(i, true); }; el.appendChild(b); });
+  show('sSel');
+};
+$('bSelBack').onclick = () => show('sTitle');
 $('bCtl').onclick = () => show('sCtl'); $('bCtlBack').onclick = () => show('sTitle');
 $('bQual').onclick = () => { const o = ['baja', 'media', 'alta']; settings.quality = o[(o.indexOf(settings.quality) + 1) % 3]; store.set('quality', settings.quality); fpsChecked = true; applyQuality(); updateOptBtns(); };
 $('bMus').onclick = $('bMus2').onclick = () => { auInit(); setMusic(!settings.music); updateOptBtns(); };
@@ -1594,6 +2197,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 
 // =================== INICIO ===================
 updateOptBtns();
+await loadModels();
 buildLevel(0); lv.dirty = false;
 goTitle();
 $('loading').style.display = 'none';
