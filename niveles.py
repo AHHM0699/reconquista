@@ -209,6 +209,7 @@ LV = [
        "##############################"]),
  dict(key='granada', copy=2, mode='combate', cry='¡Por los Reyes Católicos! ¡Granada será cristiana!', waves=['esqueleto', 'murcielago', 'arquero', 'brujo', 'brujo']),
 ]
+MUSICA = ['asturias', 'francisco', 'danza5', 'soleares', 'jcza', 'farruca', 'arabesca', 'leyenda', 'peteneras', 'sevillanas', 'road', 'recuerdos']
 ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
 
 def check(L):
@@ -258,6 +259,7 @@ for i, L in enumerate(LV):
     L['title'] = 'Capítulo ' + num + ' — ' + L['title'].split(' — ', 1)[1]
     errs, ne = check(L)
     print(f"{L['name']:<34} {L['mode']:<14} {len(L['map'][0])}x{len(L['map'])} enemigos={ne}", 'OK' if not errs else errs)
+    L['music'] = MUSICA[i]
     out.append(L)
 js = '//MAPS_START\nconst LEVELS = ' + json.dumps(out, ensure_ascii=False, indent=1) + ';\n//MAPS_END'
 s = open('index.html', encoding='utf-8').read()

@@ -164,6 +164,9 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
     <div><h3>⌨️ Teclado</h3><p>WASD: moverse · Mouse: mirar</p><p>Clic o F: atacar · Espacio: saltar</p><p>1 2 3 / rueda: cambiar arma</p><p>M: mapa · Esc: pausa</p></div>
     <div><h3>🍖 Arsenal</h3><p><b>1 · Hueso de Jamón:</b> golpe cuerpo a cuerpo, infinito</p><p><b>2 · Aceite de Bacon:</b> chorro hirviendo que quema</p><p><b>3 · Salchichas Explosivas:</b> rebotan y revientan en área</p></div>
   </div>
+  <div class="ctl" style="grid-template-columns:1fr"><div><h3>🎵 Créditos</h3>
+<p><b>Música</b> (Wikimedia Commons): «La Farruca», «Soleares», «Sevillanas» y «Peteneras» por El Mochuelo (CC BY-SA 4.0) · «Asturias» de Albéniz por David Hernando Vitores (CC BY-SA 4.0) · «Recuerdos de la Alhambra» de Tárrega por Carlo Alberto Boni (CC BY-SA 3.0) · Granados, Danza española n.º 5 por Sharon Isbin y «Arabesca», Albéniz «Leyenda» (Musopen, dominio público) · «Flamenco sample» por FranciscoKeep DJ Producciones (CC BY 3.0) · «Flamenco» por JCZA (CC BY-SA 3.0) · «Flamenco road» por Michael Laucke (CC0).</p>
+<p><b>Texturas y modelos 3D</b>: Poly Haven (CC0). <b>Voces</b>: síntesis de voz de macOS.</p></div></div>
   <button id="bCtlBack">VOLVER</button>
 </div>
 
@@ -292,7 +295,8 @@ const LEVELS = [
    "esqueleto",
    "murcielago",
    "arquero"
-  ]
+  ],
+  "music": "asturias"
  },
  {
   "name": "II · CLAVIJO (844)",
@@ -328,7 +332,8 @@ const LEVELS = [
    "#....a..........e..........#",
    "#..C..........E.........C..#",
    "############################"
-  ]
+  ],
+  "music": "francisco"
  },
  {
   "name": "III · SIMANCAS (939)",
@@ -368,7 +373,8 @@ const LEVELS = [
    "#.......................e....#",
    "#.......e..........E.........#",
    "##############################"
-  ]
+  ],
+  "music": "danza5"
  },
  {
   "name": "IV · TOLEDO (1085)",
@@ -400,7 +406,8 @@ const LEVELS = [
    "#......#.........#...........#",
    "#......#.........#....E......#",
    "##############################"
-  ]
+  ],
+  "music": "soleares"
  },
  {
   "name": "V · SAGRAJAS (1086)",
@@ -435,7 +442,8 @@ const LEVELS = [
    "#...................a........#..E#",
    "#.......e.....................h..#",
    "##################################"
-  ]
+  ],
+  "music": "jcza"
  },
  {
   "name": "VI · VALENCIA (1094)",
@@ -473,7 +481,8 @@ const LEVELS = [
    "#..C.....C.....C.....C....C..#",
    "#.............E..............#",
    "##############################"
-  ]
+  ],
+  "music": "farruca"
  },
  {
   "name": "VII · ALMERÍA (1147)",
@@ -512,7 +521,8 @@ const LEVELS = [
    "#............................#",
    "#...a........E.........e..h..#",
    "##############################"
-  ]
+  ],
+  "music": "arabesca"
  },
  {
   "name": "VIII · LAS NAVAS DE TOLOSA (1212)",
@@ -555,7 +565,8 @@ const LEVELS = [
    "murcielago",
    "arquero",
    "brujo"
-  ]
+  ],
+  "music": "leyenda"
  },
  {
   "name": "IX · CÓRDOBA (1236)",
@@ -594,7 +605,8 @@ const LEVELS = [
    "#............................#",
    "#.......e..........E.....e...#",
    "##############################"
-  ]
+  ],
+  "music": "peteneras"
  },
  {
   "name": "X · SEVILLA (1248)",
@@ -625,7 +637,8 @@ const LEVELS = [
    "#...e.~~~~~~~~~~~~~~~~~~~~.....#",
    "#.....~~~~~~~~~~~~~~~~~~~~..E..#",
    "################################"
-  ]
+  ],
+  "music": "sevillanas"
  },
  {
   "name": "XI · EL SALADO (1340)",
@@ -663,7 +676,8 @@ const LEVELS = [
    "#..........h.......h.........#",
    "#.............E..............#",
    "##############################"
-  ]
+  ],
+  "music": "road"
  },
  {
   "name": "XII · GRANADA (1492)",
@@ -704,7 +718,8 @@ const LEVELS = [
    "arquero",
    "brujo",
    "brujo"
-  ]
+  ],
+  "music": "recuerdos"
  }
 ];
 //MAPS_END
@@ -931,13 +946,13 @@ function explosionFX(x, y, z, scale = 1) {
 // =================== AUDIO (sintetizado) ===================
 const AU = { ctx: null };
 function auInit() {
-  if (AU.ctx) { if (AU.ctx.state !== 'running') AU.ctx.resume(); return; }
+  if (AU.ctx) { if (AU.ctx.state !== 'running') AU.ctx.resume(); unlockMusic(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   const C = new AC(); AU.ctx = C;
   AU.master = C.createGain(); AU.master.gain.value = 0.9;
   const comp = C.createDynamicsCompressor(); AU.master.connect(comp); comp.connect(C.destination);
   AU.sfx = C.createGain(); AU.sfx.connect(AU.master);
-  AU.mus = C.createGain(); AU.mus.gain.value = settings.music ? 0.32 : 0; AU.mus.connect(AU.master);
+  AU.mus = C.createGain(); AU.mus.gain.value = settings.music ? 0.45 : 0; AU.mus.connect(AU.master);
   const len = C.sampleRate * 2, b = C.createBuffer(1, len, C.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; AU.noise = b;
   // chisporroteo continuo del aceite
@@ -986,36 +1001,27 @@ const SFX = {
 };
 // Música: cadencia andaluza con guitarra y cajón
 let musicT = null, bossMusic = false;
-function pluck(m, t, vol, dur = 0.7, type = 'triangle', cutoff = 3200) {
-  const C = AU.ctx, os = C.createOscillator(), f = C.createBiquadFilter(), g = C.createGain();
-  os.type = type; os.frequency.value = 440 * Math.pow(2, (m - 69) / 12);
-  f.type = 'lowpass'; f.frequency.setValueAtTime(cutoff, t); f.frequency.exponentialRampToValueAtTime(300, t + dur * 0.6);
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  os.connect(f).connect(g).connect(AU.mus); os.start(t); os.stop(t + dur + 0.05);
-}
-function drum(t, kind) {
-  const C = AU.ctx;
-  if (kind === 'low') { const o = C.createOscillator(), g = C.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(50, t + 0.18); g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25); o.connect(g).connect(AU.mus); o.start(t); o.stop(t + 0.3); }
-  else nz(0.09, { type: 'bandpass', f0: 2200, f1: 1200, q: 0.8, vol: 0.35, dest: AU.mus, delay: t - C.currentTime });
+// ---- Música real: grabaciones con licencia libre de Wikimedia Commons (ver Créditos)
+const MUSIC = { els: [], gains: [], cur: -1, name: '', unlocked: false };
+const TRACK_GAIN = { farruca: 2.2, soleares: 2.2, sevillanas: 2.2, peteneras: 2.2, danza5: 1.6, arabesca: 1.4, leyenda: 1.3, asturias: 1.2, recuerdos: 1.3, francisco: 0.9, jcza: 1, road: 1.1 };
+function musicFor() {
+  if (!lv || state === 'title' || state === 'story' || state === 'boot') return 'asturias';
+  const L = LEVELS[levelIdx]; if (bossMusic) return L.bossTrack || 'jcza'; return L.music || 'asturias';
 }
 function startMusic() {
-  const C = AU.ctx; let next = C.currentTime + 0.15, step = 0, mel = 4;
-  const chords = [[57, 60, 64], [55, 59, 62], [53, 57, 60], [52, 56, 59]], scale = [64, 65, 68, 69, 71, 72, 74, 76, 77];
-  musicT = setInterval(() => {
-    if (C.state !== 'running') return;
-    const bpm = bossMusic ? 132 : 104, half = 30 / bpm;
-    while (next < C.currentTime + 0.35) {
-      const s8 = step % 8, ch = chords[Math.floor(step / 8) % 4], t = next;
-      if (s8 === 0 || s8 === 3 || s8 === 6) ch.forEach((m, i) => pluck(m, t + i * 0.018, s8 === 0 ? 0.13 : 0.08));
-      if (s8 === 0 || s8 === 4) pluck(ch[0] - 12, t, 0.22, 0.9, 'triangle', 900);
-      if (s8 === 0 || s8 === 5 || (bossMusic && s8 === 3)) drum(t, 'low');
-      if (s8 === 2 || s8 === 6 || (bossMusic && s8 % 2 === 1)) drum(t, 'slap');
-      if (s8 % 2 === 0 && Math.random() < (bossMusic ? 0.6 : 0.4)) { mel = clamp(mel + Math.floor(rand(-2, 3)), 0, scale.length - 1); pluck(scale[mel], t, 0.07, 0.5, 'sawtooth', 2400); }
-      next += half; step++;
-    }
-  }, 90);
+  const C = AU.ctx;
+  for (let k = 0; k < 2; k++) { const a = new Audio(); a.loop = true; a.preload = 'auto'; a.setAttribute('playsinline', ''); const g = C.createGain(); g.gain.value = 0; try { C.createMediaElementSource(a).connect(g).connect(AU.mus); } catch (e) { g.connect(AU.mus); } MUSIC.els.push(a); MUSIC.gains.push(g); }
+  unlockMusic(); playTrack(musicFor());
+  setInterval(() => { if (!AU.ctx || AU.ctx.state !== 'running') return; const want = musicFor(); if (want !== MUSIC.name) playTrack(want); }, 400);
 }
-function setMusic(on) { settings.music = on; store.set('music', on); if (AU.mus) AU.mus.gain.setTargetAtTime(on ? 0.32 : 0, AU.ctx.currentTime, 0.2); }
+function unlockMusic() { if (MUSIC.unlocked) return; MUSIC.unlocked = true; for (const a of MUSIC.els) { const p = a.play(); if (p) p.catch(() => {}); a.pause(); } }
+function playTrack(name) {
+  const C = AU.ctx; MUSIC.name = name; const k = (MUSIC.cur + 1) % 2, a = MUSIC.els[k], g = MUSIC.gains[k];
+  if (MUSIC.cur >= 0) { const oa = MUSIC.els[MUSIC.cur], og = MUSIC.gains[MUSIC.cur]; og.gain.setTargetAtTime(0, C.currentTime, 0.5); setTimeout(() => { if (MUSIC.els[MUSIC.cur] !== oa) oa.pause(); }, 2500); }
+  a.src = `musica/${name}.m4a`; a.currentTime = 0; g.gain.cancelScheduledValues(C.currentTime); g.gain.setValueAtTime(0, C.currentTime); g.gain.setTargetAtTime(TRACK_GAIN[name] || 1, C.currentTime + 0.1, 0.7);
+  const pr = a.play(); if (pr) pr.catch(() => {}); MUSIC.cur = k;
+}
+function setMusic(on) { settings.music = on; store.set('music', on); if (AU.mus) AU.mus.gain.setTargetAtTime(on ? 0.45 : 0, AU.ctx.currentTime, 0.2); }
 function rumble(strong, weak, ms) {
   const gp = currentPad(); if (gp && gp.vibrationActuator && gp.vibrationActuator.playEffect) { try { gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); } catch (e) {} }
   else if (isTouch && navigator.vibrate) { try { navigator.vibrate(Math.min(ms, 120)); } catch (e) {} }
@@ -1134,7 +1140,7 @@ function playVoice(who, text) {
     const g = C.createGain(); g.gain.value = spk === 'p' ? 1.25 : 1.1; src.connect(hp).connect(g).connect(AU.master);
     if (lv && lv.theme !== 'field') g.connect(reverb());
     src.start(); VOICE.cur = src;
-    if (AU.mus && settings.music) { AU.mus.gain.setTargetAtTime(0.1, C.currentTime, 0.05); src.onended = () => { if (VOICE.cur === src && settings.music) AU.mus.gain.setTargetAtTime(0.32, AU.ctx.currentTime, 0.3); }; }
+    if (AU.mus && settings.music) { AU.mus.gain.setTargetAtTime(0.14, C.currentTime, 0.05); src.onended = () => { if (VOICE.cur === src && settings.music) AU.mus.gain.setTargetAtTime(0.45, AU.ctx.currentTime, 0.3); }; }
   };
   const tts = () => { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[¡¿]/g, '')); u.lang = 'es-ES'; u.rate = 1.1; u.pitch = spk === 'p' ? 1 : spk === 'b' ? 0.6 : 0.8; speechSynthesis.speak(u); } catch (e) {} };
   if (b) start(b); else if (b === false) tts(); else loadVoice(key).then(buf => { if (buf && performance.now() - t0 < 700) start(buf); else if (!buf) tts(); });
@@ -1933,10 +1939,10 @@ function updateItems(dt) {
     let ok = true, msg = '';
     switch (it.kind) {
       case 'jamon': if (player.hp >= 100) ok = false; else { player.hp = Math.min(100, player.hp + 35); msg = '+35 Salud — Bálsamo de los monjes'; flashHeal(); } break;
-      case 'aceite': if (!player.has[1] || player.oil >= WEAPONS[1].max) ok = false; else { player.oil = Math.min(WEAPONS[1].max, player.oil + 60); msg = '+60 Aceite de bacon'; } break;
-      case 'salch': if (!player.has[2] || player.saus >= WEAPONS[2].max) ok = false; else { player.saus = Math.min(WEAPONS[2].max, player.saus + 6); msg = '+6 Salchichas explosivas'; } break;
+      case 'aceite': if (player.oil >= WEAPONS[1].max) ok = false; else { player.oil = Math.min(WEAPONS[1].max, player.oil + 60); msg = '+60 Aceite de bacon'; } break;
+      case 'salch': if (player.saus >= WEAPONS[2].max) ok = false; else { player.saus = Math.min(WEAPONS[2].max, player.saus + 6); msg = '+6 Salchichas explosivas'; } break;
       case 'armaAceite': player.has[1] = true; player.oil = Math.max(player.oil, 120); selectWeapon(1); msg = '¡ACEITE DE BACON!<br><small>Chorro hirviendo que quema al enemigo · Arma 2</small>'; SFX.weapon(); break;
-      case 'llave1': case 'llave2': case 'llave3': { const n = kind.slice(-1); player.keys.add(n); msg = `¡LLAVE DE ${METAL[n].toUpperCase()}!<br><small>Abre el portón de ${METAL[n]}</small>`; SFX.weapon(); quip('pla', '¡Una llave! Ahora a por el portón.', 2, true); lv.objT = 0; break; }
+      case 'llave1': case 'llave2': case 'llave3': { const n = it.kind.slice(-1); player.keys.add(n); msg = `¡LLAVE DE ${METAL[n].toUpperCase()}!<br><small>Abre el portón de ${METAL[n]}</small>`; SFX.weapon(); quip('pla', '¡Una llave! Ahora a por el portón.', 2, true); lv.objT = 0; break; }
       case 'objeto': { const c = LEVELS[levelIdx].collect; lv.got++; msg = `${c.name.toUpperCase()} ${lv.got}/${c.need}`; SFX.weapon(); if (lv.got >= c.need) { msg += '<br><small>¡Listo! Ahora ve al estandarte</small>'; quip('pla', c.name === 'carta' ? '¡Ya tengo los planes del califa!' : '¡Ballestas inutilizadas! ¡Vamos!', 2.5, true); } lv.objT = 0; break; }
       case 'armaSalch': player.has[2] = true; player.saus = Math.max(player.saus, 12); selectWeapon(2); msg = '¡SALCHICHAS EXPLOSIVAS!<br><small>Rebotan y revientan en área · Arma 3 · ¡No las lances muy cerca!</small>'; SFX.weapon(); break;
     }
@@ -2205,6 +2211,48 @@ requestAnimationFrame(loop);
 if (QS.has('nivel')) { const n = clamp(parseInt(QS.get('nivel')) || 0, 0, LEVELS.length - 1); loadoutFor(n, true); if (n === 0 && QS.has('armas')) { player.has = [true, true, true]; player.oil = 200; player.saus = 20; } if (QS.has('arma')) player.w = +QS.get('arma'); startLevel(n, false); if (QS.has('mirar')) { const b = lv.boss; if (b) { player.pos.set(b.pos.x, 0, b.pos.z + (QS.has('cerca') ? 5 : 12)); player.yaw = 0; } } }
 if (QS.has('portada')) { $('hud').classList.add('hidden'); $('msg').style.display = 'none'; const d = document.createElement('div'); d.innerHTML = '<h1 class="logo" style="font-size:78px"><small>722 · 1492</small>LA RECONQUISTA</h1><p class="sub" style="font-size:22px;margin:8px auto;max-width:none">🍖 Hueso de jamón · 🔥 Aceite de bacon · 🌭 Salchichas explosivas</p>'; d.style.cssText = 'position:fixed;top:30px;left:0;right:0;text-align:center;pointer-events:none'; document.body.appendChild(d); }
 if (QS.has('autotest')) { let t = 0; const iv = setInterval(() => { t++; if (state !== 'playing') return; mouseDown = true; keys.KeyW = t % 20 < 12; keys.KeyD = t % 30 < 8; player.yaw += 0.05; if (t % 25 === 0) cycleWeapon(1); for (let k = 0; k < 3; k++) { update(0.033); placeCamera(0.033); fire.update(0.033); goo.update(0.033); } if (t === 140 || (state !== "playing" && t > 5)) { console.log('AUTOTEST', JSON.stringify({ hp: player.hp, kills: lv.kills, total: lv.total, oil: player.oil, saus: player.saus, w: player.w, projs: lv.projs.length, state, boss: lv.boss && lv.boss.hp })); clearInterval(iv); } }, 50); }
+if (QS.has('prueba')) {
+  const errs = []; addEventListener('error', e => errs.push(String(e.message)));
+  const step = (n = 1, dt = 0.02) => { for (let i = 0; i < n; i++) { update(dt); placeCamera(dt); updateHUD(dt); } };
+  const tp = (x, z) => { player.pos.set(x, 0, z); player.y = 0; player.vy = 0; player.grounded = true; player.vel.set(0, 0, 0); };
+  const R = [];
+  for (let idx = 0; idx < LEVELS.length; idx++) {
+    const L = LEVELS[idx], r = { n: idx, nivel: L.name, modo: L.mode, ok: [], fallos: [] }; const ok = m => r.ok.push(m), bad = m => r.fallos.push(m);
+    try {
+      loadoutFor(idx, true); startLevel(idx, true); state = 'playing'; step(3);
+      // objetos
+      const its = [...lv.items];
+      for (const it of its) { player.hp = 50; player.oil = 10; player.saus = 1; tp(it.pos.x, it.pos.z); step(2); if (lv.items.includes(it)) bad('no se recoge ' + it.kind); }
+      if (!r.fallos.length) ok(its.length + ' objetos recogidos');
+      if (L.mode === 'llaves') { for (const d of lv.doors) { tp((d.x + .5) * CELL, (d.z + .5) * CELL - 2); step(3); if (!d.open) bad('portón ' + d.key + ' no abre'); else if (lv.grid[d.z * lv.W + d.x] !== 0) bad('portón abierto pero bloquea'); } if (lv.doors.every(d => d.open)) ok('3 portones abiertos'); }
+      if (L.mode === 'palancas') {
+        const byNum = n => lv.levers.find(l => l.num === n); tp(byNum(1).pos.x, byNum(1).pos.z); step(2); if (lv.leverNext !== 0) bad('orden incorrecto no reinicia'); else ok('orden incorrecto reinicia');
+        for (const l of lv.levers) l.cool = 0; for (let n = 0; n < 3; n++) { const l = byNum(n); tp(l.pos.x + 5, l.pos.z); step(1); tp(l.pos.x, l.pos.z); step(2); }
+        if (lv.leverNext === 3 && lv.doors.every(d => d.open)) ok('palancas I-II-III abren el rastrillo'); else bad('palancas: next=' + lv.leverNext + ' gate=' + lv.doors.map(d => d.open));
+      }
+      if (L.collect) { if (lv.got >= L.collect.need && exitOpen()) ok('objetos de misión ' + lv.got + '/' + L.collect.need); else bad('misión ' + lv.got + '/' + L.collect.need + ' salida=' + exitOpen()); }
+      if (L.mode === 'sigilo') {
+        lv.alarm = false; const e = lv.enemies.find(x => !x.dead && x.state === 'idle');
+        if (e) { const fx = Math.sin(e.g.rotation.y), fz = Math.cos(e.g.rotation.y); tp(e.pos.x - fx * 1.6, e.pos.z - fz * 1.6); player.yaw = Math.atan2(-fx, -fz) + Math.PI; player.yaw = Math.atan2(fx, fz) + Math.PI; placeCamera(0.01); meleeHit(); if (e.dead && !lv.alarm) ok('golpe silencioso sin alarma'); else bad('golpe silencioso: muerto=' + e.dead + ' alarma=' + lv.alarm); }
+        const e2 = lv.enemies.find(x => !x.dead && x.state === 'idle'); if (e2) { const fx = Math.sin(e2.g.rotation.y), fz = Math.cos(e2.g.rotation.y); for (let i = 0; i < 60 && !lv.alarm; i++) { tp(e2.pos.x + fx * 4, e2.pos.z + fz * 4); step(1); } if (lv.alarm) ok('te ven de frente → alarma'); else bad('no salta la alarma'); }
+      }
+      if (L.mode === 'supervivencia') { lv.survT = 0.01; step(2); if (!lv.survDone) bad('supervivencia no termina'); if (L.after === 'santiago') { step(150, 0.02); if (lv.bossDead && exitOpen()) ok('Santiago aparece y abre la salida'); else bad('santiago: bossDead=' + lv.bossDead); } else { if (lv.boss) ok('jefe aparece al final'); else bad('no aparece el jefe'); } }
+      if (L.mode === 'plataformas') {
+        let wc = null; for (let z = 0; z < lv.D && !wc; z++) for (let x = 0; x < lv.W; x++) if (lv.grid[z * lv.W + x] === 4 && !lv.rafts.some(rf => Math.abs(rf.zc - (z + .5) * CELL) < 1)) { wc = [x, z]; break; }
+        tp(player.lastSafe.x, player.lastSafe.z); step(2); const safe = player.lastSafe.clone(); const hp0 = player.hp;
+        tp((wc[0] + .5) * CELL, (wc[1] + .5) * CELL); player.grounded = false; step(80); if (player.pos.distanceTo(safe) < 1 && player.y === 0) ok('caer al agua → vuelve a la orilla'); else bad('agua: pos=' + player.pos.x.toFixed(1) + ',' + player.pos.z.toFixed(1) + ' y=' + player.y);
+        const rf = lv.rafts[0]; tp(rf.x, rf.zc); step(1); const x0 = player.pos.x; rf.wait = 0; step(40); if (player.y === 0 && Math.abs(player.pos.x - x0) > 1) ok('la balsa te lleva'); else bad('balsa: dx=' + (player.pos.x - x0).toFixed(2) + ' y=' + player.y.toFixed(2));
+        player.jumpHeld = false; keys.Space = true; step(1); keys.Space = false; if (player.vy > 0) ok('salto funciona'); else bad('no salta'); step(60);
+      }
+      if (lv.boss && !lv.bossDead) { const b = lv.boss; tp(b.pos.x, b.pos.z + 6); step(5); hurtEnemy(b, 99999, null); step(40); if (lv.bossDead) ok('jefe derrotado'); else bad('jefe no muere'); }
+      if (lv.exit) { if (L.mode === 'carrera') { } else { tp(lv.exit.pos.x, lv.exit.pos.z); step(2); if (state === 'done') ok('salida completa el nivel'); else bad('salida no completa: estado=' + state + ' abierta=' + exitOpen()); } }
+      if (L.mode === 'carrera') { tp(player.lastSafe.x, player.lastSafe.z); state = 'playing'; lv.raceT = 0.01; step(2); if (state === 'dead') ok('se acaba el tiempo → derrota'); else bad('carrera no falla'); }
+    } catch (ex) { bad('EXCEPCIÓN: ' + ex.message + ' @ ' + (ex.stack || '').split('\n')[1]); }
+    if (errs.length) bad('errores: ' + errs.splice(0).join(' | '));
+    R.push(r); state = 'playing'; lv.done = false;
+  }
+  console.log('PRUEBA ' + JSON.stringify(R));
+}
 window.__game = { player, get lv() { return lv; }, get state() { return state; } };
 </script>
 </body>
