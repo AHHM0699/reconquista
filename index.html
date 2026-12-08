@@ -760,6 +760,16 @@ function makeVoronoi(r, n) {
 }
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const texCache = {}; const texLoader = new THREE.TextureLoader();
+// ---- Texturas foto: se descargan antes de entrar al nivel (no aparecen tarde)
+const PHOTO = {}, PHOTO_P = {};
+function loadPhoto(id) {
+  if (PHOTO_P[id]) return PHOTO_P[id];
+  return (PHOTO_P[id] = Promise.all(['col', 'nor', 'rou'].map(k => texLoader.loadAsync(`tex/${id}_${k}.jpg`).then(t => { if (k === 'col') t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return [k, t]; })))
+    .then(r => { PHOTO[id] = Object.fromEntries(r); renderer.initTexture?.(PHOTO[id].col); renderer.initTexture?.(PHOTO[id].nor); renderer.initTexture?.(PHOTO[id].rou); }).catch(() => {}));
+}
+function levelPhotos(idx) { const T = THEMES[LEVELS[idx].theme] || {}; return [T.wall, T.floor, T.ceil].filter(sp => sp && sp[4]).map(sp => sp[4]); }
+function preloadLevelTex(idx, ms = 20000) { return Promise.race([Promise.all(levelPhotos(idx).map(loadPhoto)), new Promise(r => setTimeout(r, ms))]); }
+function preloadAllTex() { let i = 0; const next = () => { if (i >= LEVELS.length) return; preloadLevelTex(i++).then(next); }; next(); }
 // ---- Modelos 3D reales (Poly Haven, CC0)
 const MODELS = {}, MODEL_LIST = { vase: 'antique_ceramic_vase_01', jug: 'jug_01', crate: 'wooden_crate_01', saber: 'wooden_handle_saber', mace: 'ornate_medieval_mace', barrel: 'Barrel_01', lantern: 'Lantern_01', door: 'large_castle_door', winebarrel: 'wine_barrel_01' };
 function loadModels() {
@@ -849,8 +859,10 @@ scene.add(camera);
 let composer = null, bloom = null;
 const QCFG = { baja: { pr: 0.75, bloom: false, shadows: false, lights: 2 }, media: { pr: 1.25, bloom: true, shadows: false, lights: 4 }, alta: { pr: 2, bloom: true, shadows: true, lights: 7 } };
 function qc() { return QCFG[settings.quality] || QCFG.media; }
+let dynPR = 1;
+function setDynPR(f) { dynPR = f; const pr = Math.min(devicePixelRatio || 1, qc().pr) * dynPR; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); if (composer) { composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight); } }
 function applyQuality() {
-  const q = qc(), pr = Math.min(devicePixelRatio || 1, q.pr);
+  const q = qc(), pr = Math.min(devicePixelRatio || 1, q.pr) * dynPR;
   renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
   renderer.shadowMap.enabled = q.shadows;
   composer = null;
@@ -1257,7 +1269,10 @@ function buildLevel(idx) {
     for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, rr = rand(120, 150); const m = mesh(G.cone, mtM, cx + Math.cos(a) * rr, 0, cz + Math.sin(a) * rr, group, rand(18, 34), rand(25, 55), rand(18, 34)); m.position.y = m.scale.y / 2 - 2; m.castShadow = false; }
   }
   // Materiales
-  const mkMat = (spec, rx, ry) => { const t = genTexture(spec[0], spec[1], spec[2], spec[3]); const map = t.map.clone(), nm = t.nmap.clone(), rm = t.rmap.clone(); map.needsUpdate = nm.needsUpdate = rm.needsUpdate = true; map.repeat.set(rx, ry); nm.repeat.set(rx, ry); rm.repeat.set(rx, ry); const mat = new THREE.MeshStandardMaterial({ map, normalMap: nm, roughnessMap: rm, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 1, metalness: 0 });
+  const mkMat = (spec, rx, ry) => {
+    const ph = spec[4] && PHOTO[spec[4]];
+    if (ph) { const ps = 2, cl = t => { const c = t.clone(); c.repeat.set(rx * ps, ry * ps); c.needsUpdate = true; return c; }; return new THREE.MeshStandardMaterial({ map: cl(ph.col), normalMap: cl(ph.nor), roughnessMap: cl(ph.rou), roughness: 1, metalness: 0 }); }
+    const t = genTexture(spec[0], spec[1], spec[2], spec[3]); const map = t.map.clone(), nm = t.nmap.clone(), rm = t.rmap.clone(); map.needsUpdate = nm.needsUpdate = rm.needsUpdate = true; map.repeat.set(rx, ry); nm.repeat.set(rx, ry); rm.repeat.set(rx, ry); const mat = new THREE.MeshStandardMaterial({ map, normalMap: nm, roughnessMap: rm, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 1, metalness: 0 });
     if (spec[4]) { const ps = 2, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()); const ld = (k, cb) => texLoader.load(`tex/${spec[4]}_${k}.jpg`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx * ps, ry * ps); t.anisotropy = aniso; if (k === 'col') t.colorSpace = THREE.SRGBColorSpace; cb(t); mat.needsUpdate = true; });
       ld('col', t => mat.map = t); ld('nor', t => { mat.normalMap = t; mat.normalScale.set(1, 1); }); ld('rou', t => mat.roughnessMap = t); }
     return mat; };
@@ -1986,21 +2001,28 @@ let crossT = 0; function crossHit() { $('cross').classList.add('hit'); crossT = 
 
 // =================== MINIMAPA ===================
 const mapC = $('map'), mapG = mapC.getContext('2d'); let mapT = 0;
-let mapSeenT = 0;
+let mapSeenT = 0, dynAcc = 0, dynN = 0;
 function toggleMap() { mapC.classList.toggle('big'); mapT = 0; }
 mapC.addEventListener('pointerdown', e => { e.stopPropagation(); toggleMap(); });
 function drawMap(dt) {
   mapT -= dt; if (mapT > 0 || !lv) return; mapT = 0.033; mapSeenT = (mapSeenT || 0) - 0.033;
   const { W, D, grid } = lv; if (!lv.seen) lv.seen = new Uint8Array(W * D);
   const pcx = Math.floor(player.pos.x / CELL), pcz = Math.floor(player.pos.z / CELL);
-  if (mapSeenT <= 0) { mapSeenT = 0.1; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const x = pcx + dx, z = pcz + dz; if (x < 0 || z < 0 || x >= W || z >= D || lv.seen[z * W + x]) continue; const c = new THREE.Vector3((x + .5) * CELL, 0, (z + .5) * CELL); const tgt = grid[z * W + x] ? c.clone().lerp(player.pos, 0.55) : c; if (Math.hypot(dx, dz) <= 1.5 || lineOfSight(player.pos, tgt)) lv.seen[z * W + x] = 1; } }
+  if (mapSeenT <= 0) { mapSeenT = 0.1; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const x = pcx + dx, z = pcz + dz; if (x < 0 || z < 0 || x >= W || z >= D || lv.seen[z * W + x]) continue; const c = new THREE.Vector3((x + .5) * CELL, 0, (z + .5) * CELL); const tgt = grid[z * W + x] ? c.clone().lerp(player.pos, 0.55) : c; if (Math.hypot(dx, dz) <= 1.5 || lineOfSight(player.pos, tgt)) { lv.seen[z * W + x] = 1; lv.seenN = (lv.seenN || 0) + 1; } } }
   const S = mapC.width, big = mapC.classList.contains('big'), sc = big ? S / Math.max(W, D) : S / 11, ox = big ? (S - W * sc) / 2 : S / 2 - player.pos.x / CELL * sc, oz = big ? (S - D * sc) / 2 : S / 2 - player.pos.z / CELL * sc, g = mapG;
   g.clearRect(0, 0, S, S); g.save(); if (!big) { g.translate(S / 2, S / 2); g.rotate(player.yaw); g.translate(-S / 2, -S / 2); }
+  const mkey = (big ? 'B' : 'm') + S + '_' + (lv.seenN || 0);
+  if (lv.mapKey !== mkey) {
+    lv.mapKey = mkey; const bc = lv.mapBase || (lv.mapBase = document.createElement('canvas')); bc.width = Math.ceil(W * sc + 1); bc.height = Math.ceil(D * sc + 1);
+    { const g = bc.getContext('2d'), ox = 0, oz = 0;
   for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
     const v = grid[z * W + x], sn = lv.seen[z * W + x];
     if (v === 1) { let edge = false; for (const [dx, dz] of N4) { const nx = x + dx, nz2 = z + dz; if (nx >= 0 && nz2 >= 0 && nx < W && nz2 < D && grid[nz2 * W + nx] !== 1) edge = true; } if (!edge) continue; }
     g.fillStyle = v === 4 ? 'rgba(60,140,180,.7)' : v === 1 ? (sn ? '#d9a845' : '#6a5028') : v === 2 ? (sn ? '#8a6a2e' : '#4a3a20') : (sn ? 'rgba(150,115,75,.6)' : 'rgba(80,60,40,.45)'); g.fillRect(ox + x * sc, oz + z * sc, sc + 0.5, sc + 0.5);
   }
+    }
+  }
+  g.drawImage(lv.mapBase, ox, oz);
   const P = (x, z) => [ox + x / CELL * sc, oz + z / CELL * sc], seenAt = (x, z) => lv.seen[Math.floor(z / CELL) * W + Math.floor(x / CELL)];
   const path = objPath(); if (path.length) { g.strokeStyle = '#ffd040'; g.lineWidth = big ? 3 : 4; g.setLineDash([6, 5]); g.beginPath(); const [sx, sy] = P(player.pos.x, player.pos.z); g.moveTo(sx, sy); for (const [cx, cz] of path) { const [x, y] = P((cx + .5) * CELL, (cz + .5) * CELL); g.lineTo(x, y); } g.stroke(); g.setLineDash([]); }
   for (const it of lv.items) { if (!seenAt(it.pos.x, it.pos.z)) continue; const [x, y] = P(it.pos.x, it.pos.z); g.fillStyle = it.weapon ? '#ffe14a' : it.kind === 'jamon' ? '#5cff7a' : '#ffa040'; g.beginPath(); g.arc(x, y, it.weapon ? 6 : 4, 0, 7); g.fill(); }
@@ -2072,6 +2094,8 @@ function update(dt) {
   // partículas ambientales (polvo/brasas)
   if (Math.random() < dt * 25) { const a = Math.random() * 6.28, r = rand(1, 10); const add = lv.theme === 'field'; (add ? fire : goo).spawn(player.pos.x + Math.cos(a) * r, rand(0.3, 3.5), player.pos.z + Math.sin(a) * r, rand(-.2, .2), add ? rand(.3, .8) : rand(-.05, .1), rand(-.2, .2), 3, 0.06, 0.06, add ? 3 : 0.7, add ? 1.2 : 0.65, add ? 0.3 : 0.55, 0, 0, add ? 0.8 : 0.35); }
   if (crossT > 0) { crossT -= dt; if (crossT <= 0) $('cross').classList.remove('hit'); }
+  // Resolución dinámica: si baja de ~40 fps se reduce la resolución interna (sin tocar la calidad elegida)
+  if (lv.time > 3) { dynAcc += dt; dynN++; } if (dynAcc > 2.5) { const fps = dynN / dynAcc; dynAcc = 0; dynN = 0; if (fps < 40 && dynPR > 0.55) setDynPR(Math.max(0.55, dynPR - 0.15)); else if (fps > 57 && dynPR < 1) setDynPR(Math.min(1, dynPR + 0.1)); }
   // FPS → bajar calidad automáticamente
   if (!fpsChecked && lv.time > 2) { fpsAcc += dt; fpsN++; if (fpsAcc > 5) { const fps = fpsN / fpsAcc; fpsChecked = true; if (fps < 28 && settings.quality !== 'baja') { settings.quality = settings.quality === 'alta' ? 'media' : 'baja'; store.set('quality', settings.quality); applyQuality(); toast('Gráficos ajustados a ' + settings.quality.toUpperCase() + ' para mayor fluidez'); updateOptBtns(); } } }
 }
@@ -2121,8 +2145,8 @@ function goTitle() {
   player.yaw = 0.4;
 }
 function showStory(idx) {
-  state = 'story'; setPlayingUI(false); $('stTitle').textContent = LEVELS[idx].title; $('stMode').textContent = '— ' + (MODE_NAME[LEVELS[idx].mode] || '') + ' —'; $('stText').innerHTML = LEVELS[idx].story; show('sStory');
-  $('bStory').onclick = () => startLevel(idx);
+  state = 'story'; setPlayingUI(false); $('stTitle').textContent = LEVELS[idx].title; $('stMode').textContent = '— ' + (MODE_NAME[LEVELS[idx].mode] || '') + ' —'; $('stText').innerHTML = LEVELS[idx].story; show('sStory'); preloadLevelTex(idx);
+  $('bStory').onclick = () => goLevel(idx);
 }
 function loadoutFor(idx, fresh) {
   if (fresh) { player.has = [true, idx >= 1, idx >= 1]; player.oil = idx >= 1 ? 120 : 0; player.saus = idx >= 1 ? 12 : 0; player.w = 0; }
@@ -2130,6 +2154,10 @@ function loadoutFor(idx, fresh) {
   player.hp = 100; player.nextW = -1; player.switchT = 0; player.cd = 0; player.atkT = 0; vms.forEach((v, i) => v.visible = i === player.w);
 }
 let levelStartLoadout = null;
+async function goLevel(idx, fresh) {
+  if (levelPhotos(idx).some(id => !PHOTO[id])) { $('loading').style.display = ''; await preloadLevelTex(idx); $('loading').style.display = 'none'; }
+  startLevel(idx, fresh);
+}
 function startLevel(idx, fresh = false) {
   auInit(); preloadVoices();
   if (fresh || !levelStartLoadout || levelStartLoadout.idx !== idx) loadoutFor(idx, fresh || !player.has[1] && idx > 0);
@@ -2186,12 +2214,12 @@ function updateOptBtns() {
   $('bQual').textContent = 'Gráficos: ' + qn; $('bMus').textContent = $('bMus2').textContent = 'Música: ' + (settings.music ? 'Sí' : 'No');
   $('bSens').textContent = $('bSens2').textContent = 'Sensibilidad: ' + settings.sens.toFixed(1);
 }
-$('bPlay').onclick = () => { auInit(); levelStartLoadout = null; player.has = [true, false, false]; loadoutFor(0, true); showStory(0); $('bStory').onclick = () => startLevel(0, true); };
-$('bCont').onclick = () => { auInit(); const n = store.get('nivel', 0); levelStartLoadout = null; loadoutFor(n, true); showStory(n); $('bStory').onclick = () => startLevel(n, true); };
+$('bPlay').onclick = () => { auInit(); levelStartLoadout = null; player.has = [true, false, false]; loadoutFor(0, true); showStory(0); $('bStory').onclick = () => goLevel(0, true); };
+$('bCont').onclick = () => { auInit(); const n = store.get('nivel', 0); levelStartLoadout = null; loadoutFor(n, true); showStory(n); $('bStory').onclick = () => goLevel(n, true); };
 $('bShare').onclick = share; $('bShare2').onclick = share;
 $('bSel').onclick = () => {
   const max = store.get('nivel', 0), el = $('selList'); el.innerHTML = '';
-  LEVELS.forEach((L, i) => { const b = document.createElement('button'); const lock = i > max; b.className = lock ? 'lock' : ''; b.innerHTML = `${lock ? '🔒 ' : ''}${L.name}<small>${MODE_NAME[L.mode] || ''}</small>`; if (!lock) b.onclick = () => { auInit(); levelStartLoadout = null; loadoutFor(i, true); showStory(i); $('bStory').onclick = () => startLevel(i, true); }; el.appendChild(b); });
+  LEVELS.forEach((L, i) => { const b = document.createElement('button'); const lock = i > max; b.className = lock ? 'lock' : ''; b.innerHTML = `${lock ? '🔒 ' : ''}${L.name}<small>${MODE_NAME[L.mode] || ''}</small>`; if (!lock) b.onclick = () => { auInit(); levelStartLoadout = null; loadoutFor(i, true); showStory(i); $('bStory').onclick = () => goLevel(i, true); }; el.appendChild(b); });
   show('sSel');
 };
 $('bSelBack').onclick = () => show('sTitle');
@@ -2206,12 +2234,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 
 // =================== INICIO ===================
 updateOptBtns();
-await loadModels();
+await Promise.all([loadModels(), preloadLevelTex(0)]);
 buildLevel(0); lv.dirty = false;
 goTitle();
 $('loading').style.display = 'none';
-requestAnimationFrame(loop);
-if (QS.has('nivel')) { const n = clamp(parseInt(QS.get('nivel')) || 0, 0, LEVELS.length - 1); loadoutFor(n, true); if (n === 0 && QS.has('armas')) { player.has = [true, true, true]; player.oil = 200; player.saus = 20; } if (QS.has('arma')) player.w = +QS.get('arma'); startLevel(n, false); if (QS.has('mirar')) { const b = lv.boss; if (b) { player.pos.set(b.pos.x, 0, b.pos.z + (QS.has('cerca') ? 5 : 12)); player.yaw = 0; } } }
+requestAnimationFrame(loop); preloadAllTex();
+if (QS.has('nivel')) { const n = clamp(parseInt(QS.get('nivel')) || 0, 0, LEVELS.length - 1); loadoutFor(n, true); if (n === 0 && QS.has('armas')) { player.has = [true, true, true]; player.oil = 200; player.saus = 20; } if (QS.has('arma')) player.w = +QS.get('arma'); if (!QS.has('prueba')) await preloadLevelTex(n); startLevel(n, false); if (QS.has('mirar')) { const b = lv.boss; if (b) { player.pos.set(b.pos.x, 0, b.pos.z + (QS.has('cerca') ? 5 : 12)); player.yaw = 0; } } }
 if (QS.has('portada')) { $('hud').classList.add('hidden'); $('msg').style.display = 'none'; const d = document.createElement('div'); d.innerHTML = '<h1 class="logo" style="font-size:78px"><small>722 · 1492</small>LA RECONQUISTA</h1><p class="sub" style="font-size:22px;margin:8px auto;max-width:none">🍖 Hueso de jamón · 🔥 Aceite de bacon · 🌭 Salchichas explosivas</p>'; d.style.cssText = 'position:fixed;top:30px;left:0;right:0;text-align:center;pointer-events:none'; document.body.appendChild(d); }
 if (QS.has('autotest')) { let t = 0; const iv = setInterval(() => { t++; if (state !== 'playing') return; mouseDown = true; keys.KeyW = t % 20 < 12; keys.KeyD = t % 30 < 8; player.yaw += 0.05; if (t % 25 === 0) cycleWeapon(1); for (let k = 0; k < 3; k++) { update(0.033); placeCamera(0.033); fire.update(0.033); goo.update(0.033); } if (t === 140 || (state !== "playing" && t > 5)) { console.log('AUTOTEST', JSON.stringify({ hp: player.hp, kills: lv.kills, total: lv.total, oil: player.oil, saus: player.saus, w: player.w, projs: lv.projs.length, state, boss: lv.boss && lv.boss.hp })); clearInterval(iv); } }, 50); }
 if (QS.has('prueba')) {
