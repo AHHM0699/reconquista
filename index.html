@@ -952,7 +952,7 @@ function auInit() {
   AU.master = C.createGain(); AU.master.gain.value = 0.9;
   const comp = C.createDynamicsCompressor(); AU.master.connect(comp); comp.connect(C.destination);
   AU.sfx = C.createGain(); AU.sfx.connect(AU.master);
-  AU.mus = C.createGain(); AU.mus.gain.value = settings.music ? 0.45 : 0; AU.mus.connect(AU.master);
+  AU.mus = C.createGain(); AU.mus.gain.value = settings.music ? 0.8 : 0; AU.mus.connect(AU.master);
   const len = C.sampleRate * 2, b = C.createBuffer(1, len, C.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; AU.noise = b;
   // chisporroteo continuo del aceite
@@ -1003,7 +1003,7 @@ const SFX = {
 let musicT = null, bossMusic = false;
 // ---- Música real: grabaciones con licencia libre de Wikimedia Commons (ver Créditos)
 const MUSIC = { els: [], gains: [], cur: -1, name: '', unlocked: false };
-const TRACK_GAIN = { farruca: 2.2, soleares: 2.2, sevillanas: 2.2, peteneras: 2.2, danza5: 1.6, arabesca: 1.4, leyenda: 1.3, asturias: 1.2, recuerdos: 1.3, francisco: 0.9, jcza: 1, road: 1.1 };
+const TRACK_GAIN = {};
 function musicFor() {
   if (!lv || state === 'title' || state === 'story' || state === 'boot') return 'asturias';
   const L = LEVELS[levelIdx]; if (bossMusic) return L.bossTrack || 'jcza'; return L.music || 'asturias';
@@ -1021,7 +1021,7 @@ function playTrack(name) {
   a.src = `musica/${name}.m4a`; a.currentTime = 0; g.gain.cancelScheduledValues(C.currentTime); g.gain.setValueAtTime(0, C.currentTime); g.gain.setTargetAtTime(TRACK_GAIN[name] || 1, C.currentTime + 0.1, 0.7);
   const pr = a.play(); if (pr) pr.catch(() => {}); MUSIC.cur = k;
 }
-function setMusic(on) { settings.music = on; store.set('music', on); if (AU.mus) AU.mus.gain.setTargetAtTime(on ? 0.45 : 0, AU.ctx.currentTime, 0.2); }
+function setMusic(on) { settings.music = on; store.set('music', on); if (AU.mus) AU.mus.gain.setTargetAtTime(on ? 0.8 : 0, AU.ctx.currentTime, 0.2); }
 function rumble(strong, weak, ms) {
   const gp = currentPad(); if (gp && gp.vibrationActuator && gp.vibrationActuator.playEffect) { try { gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); } catch (e) {} }
   else if (isTouch && navigator.vibrate) { try { navigator.vibrate(Math.min(ms, 120)); } catch (e) {} }
@@ -1140,7 +1140,7 @@ function playVoice(who, text) {
     const g = C.createGain(); g.gain.value = spk === 'p' ? 1.25 : 1.1; src.connect(hp).connect(g).connect(AU.master);
     if (lv && lv.theme !== 'field') g.connect(reverb());
     src.start(); VOICE.cur = src;
-    if (AU.mus && settings.music) { AU.mus.gain.setTargetAtTime(0.14, C.currentTime, 0.05); src.onended = () => { if (VOICE.cur === src && settings.music) AU.mus.gain.setTargetAtTime(0.45, AU.ctx.currentTime, 0.3); }; }
+    if (AU.mus && settings.music) { AU.mus.gain.setTargetAtTime(0.4, C.currentTime, 0.05); src.onended = () => { if (VOICE.cur === src && settings.music) AU.mus.gain.setTargetAtTime(0.8, AU.ctx.currentTime, 0.3); }; }
   };
   const tts = () => { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[¡¿]/g, '')); u.lang = 'es-ES'; u.rate = 1.1; u.pitch = spk === 'p' ? 1 : spk === 'b' ? 0.6 : 0.8; speechSynthesis.speak(u); } catch (e) {} };
   if (b) start(b); else if (b === false) tts(); else loadVoice(key).then(buf => { if (buf && performance.now() - t0 < 700) start(buf); else if (!buf) tts(); });
@@ -1986,15 +1986,16 @@ let crossT = 0; function crossHit() { $('cross').classList.add('hit'); crossT = 
 
 // =================== MINIMAPA ===================
 const mapC = $('map'), mapG = mapC.getContext('2d'); let mapT = 0;
+let mapSeenT = 0;
 function toggleMap() { mapC.classList.toggle('big'); mapT = 0; }
 mapC.addEventListener('pointerdown', e => { e.stopPropagation(); toggleMap(); });
 function drawMap(dt) {
-  mapT -= dt; if (mapT > 0 || !lv) return; mapT = 0.1;
+  mapT -= dt; if (mapT > 0 || !lv) return; mapT = 0.033; mapSeenT = (mapSeenT || 0) - 0.033;
   const { W, D, grid } = lv; if (!lv.seen) lv.seen = new Uint8Array(W * D);
   const pcx = Math.floor(player.pos.x / CELL), pcz = Math.floor(player.pos.z / CELL);
-  for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const x = pcx + dx, z = pcz + dz; if (x < 0 || z < 0 || x >= W || z >= D || lv.seen[z * W + x]) continue; const c = new THREE.Vector3((x + .5) * CELL, 0, (z + .5) * CELL); const tgt = grid[z * W + x] ? c.clone().lerp(player.pos, 0.55) : c; if (Math.hypot(dx, dz) <= 1.5 || lineOfSight(player.pos, tgt)) lv.seen[z * W + x] = 1; }
+  if (mapSeenT <= 0) { mapSeenT = 0.1; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const x = pcx + dx, z = pcz + dz; if (x < 0 || z < 0 || x >= W || z >= D || lv.seen[z * W + x]) continue; const c = new THREE.Vector3((x + .5) * CELL, 0, (z + .5) * CELL); const tgt = grid[z * W + x] ? c.clone().lerp(player.pos, 0.55) : c; if (Math.hypot(dx, dz) <= 1.5 || lineOfSight(player.pos, tgt)) lv.seen[z * W + x] = 1; } }
   const S = mapC.width, big = mapC.classList.contains('big'), sc = big ? S / Math.max(W, D) : S / 11, ox = big ? (S - W * sc) / 2 : S / 2 - player.pos.x / CELL * sc, oz = big ? (S - D * sc) / 2 : S / 2 - player.pos.z / CELL * sc, g = mapG;
-  g.clearRect(0, 0, S, S);
+  g.clearRect(0, 0, S, S); g.save(); if (!big) { g.translate(S / 2, S / 2); g.rotate(player.yaw); g.translate(-S / 2, -S / 2); }
   for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
     const v = grid[z * W + x], sn = lv.seen[z * W + x];
     if (v === 1) { let edge = false; for (const [dx, dz] of N4) { const nx = x + dx, nz2 = z + dz; if (nx >= 0 && nz2 >= 0 && nx < W && nz2 < D && grid[nz2 * W + nx] !== 1) edge = true; } if (!edge) continue; }
@@ -2008,7 +2009,9 @@ function drawMap(dt) {
   for (const r of lv.rafts) { const [x, y] = P(r.x, r.zc); g.fillStyle = '#a07040'; g.fillRect(x - sc * 0.45, y - sc * 0.45, sc * 0.9, sc * 0.9); }
   if (lv.exit) { const [x, y] = P(lv.exit.pos.x, lv.exit.pos.z); g.fillStyle = exitOpen() ? '#ffd040' : '#ff4030'; g.fillRect(x - 3, y - 8, 6, 16); g.fillRect(x - 8, y - 4, 16, 5); }
   for (const e of lv.enemies) { if (e.dead) continue; if (!e.T.boss && !e.los && e.state === 'idle') continue; const [x, y] = P(e.pos.x, e.pos.z); g.fillStyle = e.T.boss ? '#ff2020' : '#ff5a4a'; g.beginPath(); g.arc(x, y, e.T.boss ? 8 : 4.5, 0, 7); g.fill(); }
-  const [px, py] = P(player.pos.x, player.pos.z), a = -player.yaw;
+  g.restore();
+  if (!big) { const r = S / 2 - 9, nx = S / 2 + Math.sin(player.yaw) * r, ny = S / 2 - Math.cos(player.yaw) * r; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.arc(nx, ny, 8, 0, 7); g.fill(); g.fillStyle = '#ff5040'; g.fillText('N', nx, ny + 1); }
+  const [px, py] = big ? P(player.pos.x, player.pos.z) : [S / 2, S / 2], a = big ? -player.yaw : 0;
   g.save(); g.translate(px, py); g.rotate(a); g.fillStyle = '#ffffff'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -10); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.closePath(); g.stroke(); g.fill(); g.restore();
 }
 
