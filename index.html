@@ -209,6 +209,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // =================== UTILIDADES ===================
 const $ = id => document.getElementById(id);
@@ -368,8 +371,8 @@ function makeVoronoi(r, n) {
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const texCache = {};
 function genTexture(kind, A, B, seed) {
-  const key = kind + A + B + seed; if (texCache[key]) return texCache[key];
-  const S = 256, r = rng(seed), N = [4, 8, 16, 32, 64].map(n => makeNoise(r, n));
+  const key = kind + A + B + seed + settings.quality; if (texCache[key]) return texCache[key];
+  const S = settings.quality === 'alta' ? 512 : 256, r = rng(seed), N = [4, 8, 16, 32, 64].map(n => makeNoise(r, n));
   const fbm = (u, v) => { let s = 0, a = 0.5; for (const nz of N) { s += nz(u, v) * a; a *= 0.5; } return s / 0.97; };
   const V = makeVoronoi(r, kind === 'rock' ? 5 : 4), V2 = makeVoronoi(r, 16);
   const H = new Float32Array(S * S), img = new ImageData(S, S), C = img.data;
@@ -401,17 +404,20 @@ function genTexture(kind, A, B, seed) {
     C[i] = clamp(lerp(A[0], B[0], t) * k, 0, 255); C[i + 1] = clamp(lerp(A[1], B[1], t) * k, 0, 255); C[i + 2] = clamp(lerp(A[2], B[2], t) * k, 0, 255); C[i + 3] = 255;
   }
   const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').putImageData(img, 0, 0);
-  const nimg = new ImageData(S, S), ND = nimg.data, str = kind === 'dirt' ? 3 : 5;
+  const nimg = new ImageData(S, S), ND = nimg.data, rimg = new ImageData(S, S), RD = rimg.data, str = kind === 'dirt' ? 3 : 5;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const dx = (H[y * S + ((x - 1) & 255)] - H[y * S + ((x + 1) & 255)]) * str, dy = (H[((y + 1) & 255) * S + x] - H[((y - 1) & 255) * S + x]) * str;
+    const dx = (H[y * S + ((x - 1) & (S - 1))] - H[y * S + ((x + 1) & (S - 1))]) * str, dy = (H[((y + 1) & (S - 1)) * S + x] - H[((y - 1) & (S - 1)) * S + x]) * str;
     const l = Math.hypot(dx, dy, 1), i = (y * S + x) * 4;
     ND[i] = (dx / l * 0.5 + 0.5) * 255; ND[i + 1] = (dy / l * 0.5 + 0.5) * 255; ND[i + 2] = (1 / l * 0.5 + 0.5) * 255; ND[i + 3] = 255;
+    const rv = clamp(1 - H[y * S + x] * 0.35, 0.45, 1) * 255; RD[i] = RD[i + 1] = RD[i + 2] = rv; RD[i + 3] = 255;
   }
+  const rv2 = document.createElement('canvas'); rv2.width = rv2.height = S;
   const nv = document.createElement('canvas'); nv.width = nv.height = S; nv.getContext('2d').putImageData(nimg, 0, 0);
-  const map = new THREE.CanvasTexture(cv), nmap = new THREE.CanvasTexture(nv);
-  for (const t of [map, nmap]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+  rv2.getContext('2d').putImageData(rimg, 0, 0);
+  const map = new THREE.CanvasTexture(cv), nmap = new THREE.CanvasTexture(nv), rmap = new THREE.CanvasTexture(rv2);
+  for (const t of [map, nmap, rmap]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
   map.colorSpace = THREE.SRGBColorSpace;
-  return texCache[key] = { map, nmap };
+  return texCache[key] = { map, nmap, rmap };
 }
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 const glowTex = canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,220,150,.8)'); gr.addColorStop(1, 'rgba(255,120,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
@@ -447,7 +453,9 @@ function applyQuality() {
     composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight);
     composer.addPass(new RenderPass(scene, camera));
     bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.6, 0.5, 0.85);
+    if (settings.quality === 'alta') { try { const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.blendIntensity = 0.9; ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 2, scale: 1.2 }); composer.addPass(ao); } catch (e) { console.warn('GTAO', e); } }
     composer.addPass(bloom); composer.addPass(new OutputPass());
+    try { const sm = new SMAAPass(innerWidth * pr, innerHeight * pr); composer.addPass(sm); } catch (e) { console.warn('SMAA', e); }
   }
   torchLights.forEach((l, i) => l.visible = i < q.lights);
   scene.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true); } });
@@ -461,6 +469,9 @@ function onResize() {
 addEventListener('resize', onResize);
 
 // Luces globales
+const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+let envI = 0.2;
+function setEnv(root) { root.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.isMeshStandardMaterial) m.envMapIntensity = m.metalness > 0.5 ? envI * 3 : envI; }); }); }
 const hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 0.5); scene.add(hemi);
 const ambient = new THREE.AmbientLight(0x221a12, 1); scene.add(ambient);
 const sun = new THREE.DirectionalLight(0xffa060, 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
@@ -629,9 +640,15 @@ function limb(parent, mat, x, y, len, th, geo = G.cyl) { const p = new THREE.Gro
 // =================== ENEMIGOS: MODELOS ===================
 G.frus = new THREE.CylinderGeometry(0.75, 1, 1, 16); G.tor2 = new THREE.TorusGeometry(1, 0.38, 8, 20);
 G.bow = (() => { const g = new THREE.TorusGeometry(0.45, 0.018, 6, 20, Math.PI * 0.9); g.rotateZ(-Math.PI * 0.45); return g; })();
+let clothTex = null;
+function clothMat(color) {
+  if (!clothTex) { const S = 128, img = new ImageData(S, S), D = img.data; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const w = Math.sin(x * 1.6) * 0.5 + Math.sin(y * 1.6 + (Math.floor(x / 4) % 2) * 1.5) * 0.5, n = Math.random() * 0.3, nx = Math.cos(x * 1.6) * 0.35 + n - 0.15, ny = Math.cos(y * 1.6) * 0.35 + w * 0.1, l = Math.hypot(nx, ny, 1), i = (y * S + x) * 4; D[i] = (nx / l * 0.5 + 0.5) * 255; D[i + 1] = (ny / l * 0.5 + 0.5) * 255; D[i + 2] = (1 / l * 0.5 + 0.5) * 255; D[i + 3] = 255; }
+    const c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').putImageData(img, 0, 0); clothTex = new THREE.CanvasTexture(c); clothTex.wrapS = clothTex.wrapT = THREE.RepeatWrapping; clothTex.repeat.set(3, 3); }
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.92, normalMap: clothTex, normalScale: new THREE.Vector2(0.7, 0.7) });
+}
 function mkHumano(o) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const robe = M(o.robe, { r: 0.85 }), skin = M(o.skin ?? 0x9a6a48, { r: 0.65 }), dark = M(0x2a1e16, { r: 0.85 }), sash = M(o.sash ?? 0xa3241c, { r: 0.8 });
+  const robe = clothMat(o.robe), skin = M(o.skin ?? 0x9a6a48, { r: 0.65 }), dark = M(0x2a1e16, { r: 0.85 }), sash = M(o.sash ?? 0xa3241c, { r: 0.8 });
   const steel = M(0xa9a9a9, { m: 0.85, r: 0.32 }), wood = M(0x5a3a1e, { r: 0.8 }), white = M(o.turban ?? 0xf1ece0, { r: 0.9 }), leather = M(0x8a5a2b, { r: 0.7 });
   const legL = limb(g, dark, -0.12, 0.9, 0.9, 0.085), legR = limb(g, dark, 0.12, 0.9, 0.9, 0.085);
   mesh(G.frus, robe, 0, 1.05, 0, body, 0.28, 0.85, 0.22);
@@ -689,9 +706,40 @@ const BOSSQ = {
   hechicero: '¡Granada no caerá mientras yo respire, perro cristiano!'
 };
 let quipT = 0, quipCD = 0, retortT = 0;
+// ---- Voces grabadas (voz/*.m4a); si falta alguna, se usa la voz del sistema
+const VOICE = { cache: {}, cur: null, rev: null, list: null };
+function vhash(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) + t.charCodeAt(i)) >>> 0; return h.toString(16); }
+function speakerOf(who) { if (who === 'pla') return 'p'; for (const k in ETYPES) { const b = ETYPES[k].boss; if (b && b.split(',')[0] === who) return 'b'; } return 'e'; }
+function loadVoice(key) {
+  if (VOICE.cache[key] !== undefined) return Promise.resolve(VOICE.cache[key]); VOICE.cache[key] = null;
+  return fetch('voz/' + key + '.m4a').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, ko) => AU.ctx.decodeAudioData(b, ok, ko))).then(buf => (VOICE.cache[key] = buf)).catch(() => (VOICE.cache[key] = false));
+}
+function preloadVoices() {
+  if (!AU.ctx || VOICE.list) return; VOICE.list = [];
+  fetch('voz/lista.json').then(r => r.json()).then(async keys => { VOICE.list = keys; for (let i = 0; i < keys.length; i += 4) await Promise.all(keys.slice(i, i + 4).map(loadVoice)); }).catch(() => {});
+}
+function reverb() {
+  if (VOICE.rev) return VOICE.rev; const C = AU.ctx, len = C.sampleRate * 1.4, b = C.createBuffer(2, len, C.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  const cv = C.createConvolver(); cv.buffer = b; const wet = C.createGain(); wet.gain.value = 0.35; cv.connect(wet).connect(AU.master); return (VOICE.rev = cv);
+}
+function playVoice(who, text) {
+  if (!AU.ctx) return; const spk = speakerOf(who), key = spk + vhash(text), b = VOICE.cache[key], t0 = performance.now();
+  const start = buf => {
+    const C = AU.ctx; if (VOICE.cur) { try { VOICE.cur.stop(); } catch (e) {} }
+    const src = C.createBufferSource(); src.buffer = buf; src.playbackRate.value = spk === 'p' ? 1 : spk === 'b' ? 0.86 : 0.93;
+    const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 110;
+    const g = C.createGain(); g.gain.value = spk === 'p' ? 1.25 : 1.1; src.connect(hp).connect(g).connect(AU.master);
+    if (lv && lv.theme !== 'field') g.connect(reverb());
+    src.start(); VOICE.cur = src;
+    if (AU.mus && settings.music) { AU.mus.gain.setTargetAtTime(0.1, C.currentTime, 0.05); src.onended = () => { if (VOICE.cur === src && settings.music) AU.mus.gain.setTargetAtTime(0.32, AU.ctx.currentTime, 0.3); }; }
+  };
+  const tts = () => { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[¡¿]/g, '')); u.lang = 'es-ES'; u.rate = 1.1; u.pitch = spk === 'p' ? 1 : spk === 'b' ? 0.6 : 0.8; speechSynthesis.speak(u); } catch (e) {} };
+  if (b) start(b); else if (b === false) tts(); else loadVoice(key).then(buf => { if (buf && performance.now() - t0 < 700) start(buf); else if (!buf) tts(); });
+}
 const pick = a => a[Math.floor(Math.random() * a.length)];
 function quip(who, text, t = 2.2, force = false) {
-  if (!force && quipCD > 0) return; const el = $('quip'); if (!el) return;
+  if (!force && quipCD > 0) return; const el = $('quip'); if (!el) return; playVoice(who, text);
   el.className = who === 'pla' ? 'pla' : 'ene'; el.innerHTML = `<b>${who === 'pla' ? 'Tú' : who}:</b> «${text}»`; el.style.opacity = 1; quipT = t; quipCD = force ? 0.5 : 1.4; if (who !== 'pla' && Math.random() < 0.75) retortT = 1.7;
 }
 function updateQuip(dt) { if (retortT > 0) { retortT -= dt; if (retortT <= 0) quip('pla', pick(QUIPS.retort), 2.2, true); } if (quipCD > 0) quipCD -= dt; if (quipT > 0) { quipT -= dt; if (quipT <= 0) $('quip').style.opacity = 0; } }
@@ -754,7 +802,7 @@ vms.forEach((v, i) => { v.userData.base = { p: v.position.clone(), r: v.rotation
 let lv = null, levelIdx = 0;
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function buildLevel(idx) {
-  if (lv) { scene.remove(lv.group); lv.enemies.forEach(e => scene.remove(e.g)); lv.projs.forEach(p => scene.remove(p.m)); }
+  if (lv) { scene.remove(lv.group); lv.enemies.forEach(e => { scene.remove(e.g); if (e.blob) scene.remove(e.blob); }); (lv.decals || []).forEach(d => scene.remove(d)); lv.projs.forEach(p => scene.remove(p.m)); }
   fire.clear(); goo.clear();
   levelIdx = idx; const L = LEVELS[idx], T = THEMES[L.theme];
   const rows = L.map, W = Math.max(...rows.map(r => r.length)), D = rows.length;
@@ -774,6 +822,7 @@ function buildLevel(idx) {
   // Atmósfera
   scene.fog = new THREE.Fog(T.fog, T.fogN, T.fogF); scene.background = new THREE.Color(T.fog);
   hemi.color.set(T.hemi[0]); hemi.groundColor.set(T.hemi[1]); hemi.intensity = T.hemi[2]; ambient.color.set(T.ambient);
+  envI = { cave: 0.12, field: 0.45, castle: 0.2 }[L.theme] || 0.2;
   sun.visible = !!T.sky; renderer.toneMappingExposure = T.exp || 1.15;
   if (T.sky) {
     const cx = W * CELL / 2, cz = D * CELL / 2; sun.position.set(cx - 60, 55, cz - 40); sun.target.position.set(cx, 0, cz);
@@ -787,7 +836,7 @@ function buildLevel(idx) {
     for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, rr = rand(120, 150); const m = mesh(G.cone, mtM, cx + Math.cos(a) * rr, 0, cz + Math.sin(a) * rr, group, rand(18, 34), rand(25, 55), rand(18, 34)); m.position.y = m.scale.y / 2 - 2; m.castShadow = false; }
   }
   // Materiales
-  const mkMat = (spec, rx, ry) => { const t = genTexture(spec[0], spec[1], spec[2], spec[3]); const map = t.map.clone(), nm = t.nmap.clone(); map.needsUpdate = nm.needsUpdate = true; map.repeat.set(rx, ry); nm.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({ map, normalMap: nm, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.88, metalness: 0 }); };
+  const mkMat = (spec, rx, ry) => { const t = genTexture(spec[0], spec[1], spec[2], spec[3]); const map = t.map.clone(), nm = t.nmap.clone(), rm = t.rmap.clone(); map.needsUpdate = nm.needsUpdate = rm.needsUpdate = true; map.repeat.set(rx, ry); nm.repeat.set(rx, ry); rm.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({ map, normalMap: nm, roughnessMap: rm, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 1, metalness: 0 }); };
   const H = T.wallH, wallMat = mkMat(T.wall, 1, H / CELL);
   // Paredes (solo las visibles)
   const wallCells = [];
@@ -861,6 +910,7 @@ function buildLevel(idx) {
   // mirar hacia el espacio más abierto
   let best = 0, bestYaw = 0; for (let a = 0; a < 8; a++) { const yaw = a / 8 * Math.PI * 2, dx = -Math.sin(yaw), dz = -Math.cos(yaw); let d = 0; while (d < 40 && !blocked(player.pos.x + dx * d, player.pos.z + dz * d)) d += 0.5; if (d > best) { best = d; bestYaw = yaw; } }
   player.yaw = bestYaw; player.pitch = 0;
+  setEnv(group); setEnv(vmRoot); lv.decals = []; lv.corpses = [];
   applyQuality();
 }
 function addFlame(parent, x, y, z, s) {
@@ -870,12 +920,22 @@ function addFlame(parent, x, y, z, s) {
   core.position.set(x, y - 0.05, z); core.scale.setScalar(0.35 * s); parent.add(core);
   (lv.flames ||= []).push(sp);
 }
+G.blob = new THREE.CircleGeometry(0.5, 24); G.decal = new THREE.PlaneGeometry(1, 1);
+const blobMat = new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.65)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false });
+const bloodTexs = [0, 1, 2].map(k => canvasTex(128, 128, (g) => { const r = rng(k * 97 + 5); g.fillStyle = 'rgba(70,4,4,0.92)'; for (let i = 0; i < 14; i++) { const a = r() * 6.28, d = r() * (i < 4 ? 8 : 40), rr = 8 + r() * (i < 4 ? 30 : 12); g.beginPath(); g.ellipse(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, rr, rr * (0.6 + r() * 0.4), r() * 3, 0, 7); g.fill(); } for (let i = 0; i < 20; i++) { const a = r() * 6.28, d = 30 + r() * 30; g.beginPath(); g.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 1 + r() * 3, 0, 7); g.fill(); } }));
+const bloodMats = bloodTexs.map(t => new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.15, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2 }));
+function bloodDecal(x, z, size, grow = false) {
+  if (!lv || blocked(x, z)) return; const m = new THREE.Mesh(G.decal, bloodMats[Math.floor(Math.random() * 3)]); m.rotation.set(-Math.PI / 2, 0, Math.random() * 6.28); m.position.set(x, 0.015 + (lv.decals.length % 20) * 0.0004, z);
+  m.scale.setScalar(grow ? 0.1 : size); m.userData = { size, grow: grow ? 0 : 1 }; scene.add(m); lv.decals.push(m); if (lv.decals.length > 70) scene.remove(lv.decals.shift());
+}
 function spawnEnemy(type, x, z, diff = 1) {
   const T = ETYPES[type], built = T.mk(), sc = T.scale || 1;
   built.g.scale.setScalar(sc); built.g.position.set(x, T.fly || 0, z); built.g.rotation.y = Math.random() * Math.PI * 2; scene.add(built.g);
   built.g.traverse(o => { o.castShadow = true; });
   const hp = Math.round(T.hp * (T.boss ? 1 : diff));
   const e = { type, T, g: built.g, mats: built.mats, parts: built.parts, pos: built.g.position, hp, maxHp: hp, state: 'idle', cd: rand(0.5, 1.5), atk: 0, t: Math.random() * 10, flashT: 0, burn: 0, losT: 0, los: false, strafe: Math.random() < 0.5 ? 1 : -1, dead: false, deadT: 0, r: T.r * sc, h: T.h * sc, speed: T.speed * (T.boss ? 1 : Math.min(1.35, diff) * 1.15), knock: new THREE.Vector3(), phase: 0, mode: 'walk', modeT: 0, dir: new THREE.Vector3() };
+  built.g.rotation.order = 'YXZ'; setEnv(built.g);
+  e.blob = new THREE.Mesh(G.blob, blobMat); e.blob.rotation.x = -Math.PI / 2; e.blob.scale.setScalar(e.r * 2.6); e.blob.position.set(x, 0.02, z); e.blob.renderOrder = 1; scene.add(e.blob);
   lv.enemies.push(e); return e;
 }
 function spawnItem(kind, x, z) {
@@ -1076,12 +1136,12 @@ function meleeHit() {
 function wake(e) { if (e.state !== 'idle') return; e.state = 'chase'; if (e.T.boss) { bossStart(e); } else { if (Math.random() < 0.6) SFX.alert(e.pos); if (Math.random() < 0.35) quip(e.T.name, pick(QUIPS.enemy)); } }
 function bossStart(e) { lv.bossActive = e; lv.checkpoint = { x: player.pos.x, z: player.pos.z, yaw: player.yaw }; $('bossbar').classList.remove('hidden'); $('bossbar').querySelector('.bname').textContent = e.T.boss; SFX.roar(); bossMusic = true; shake(0.4); toastMsg('⚔️ ' + e.T.boss + ' ⚔️', 2.5); quip(e.T.boss.split(',')[0], BOSSQ[e.type], 3.5, true); }
 function hurtEnemy(e, dmg, knock) {
-  if (e.dead) return; e.hp -= dmg * PLAYER_ATK; e.flashT = 0.12; if (knock && !e.T.boss) e.knock.add(knock); wake(e);
+  if (e.dead) return; if (dmg > 8 && Math.random() < 0.5) bloodDecal(e.pos.x + rand(-0.8, 0.8), e.pos.z + rand(-0.8, 0.8), rand(0.4, 0.9)); e.hp -= dmg * PLAYER_ATK; e.flashT = 0.12; if (knock && !e.T.boss) e.knock.add(knock); wake(e);
   if (Math.random() < 0.5) SFX.enemyHit(e.pos);
   if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
-  e.dead = true; e.deadT = 0; lv.kills++; registerKill(); SFX.die(e.pos); if (!e.T.boss && Math.random() < 0.7) quip('pla', pick(Math.random() < 0.25 ? (player.w === 1 ? QUIPS.oil : player.w === 2 ? QUIPS.saus : QUIPS.bone) : QUIPS.kill));
+  e.dead = true; e.deadT = 0; lv.kills++; bloodDecal(e.pos.x - Math.sin(e.g.rotation.y) * 0.8 * (e.T.scale || 1), e.pos.z - Math.cos(e.g.rotation.y) * 0.8 * (e.T.scale || 1), 1.6 * (e.T.scale || 1), true); lv.corpses.push(e); if (lv.corpses.length > 22) { const c = lv.corpses.shift(); scene.remove(c.g); scene.remove(c.blob); } registerKill(); SFX.die(e.pos); if (!e.T.boss && Math.random() < 0.7) quip('pla', pick(Math.random() < 0.25 ? (player.w === 1 ? QUIPS.oil : player.w === 2 ? QUIPS.saus : QUIPS.bone) : QUIPS.kill));
   const y = (e.T.fly ? e.pos.y : 0) + e.h * 0.5, col = [0.5, 0.06, 0.05];
   burst(e.pos.x, y, e.pos.z, e.T.boss ? 120 : 34, { add: false, sp: e.T.boss ? 10 : 6, life: 1.4, s0: e.T.boss ? 0.5 : 0.28, s1: 0.15, col, grav: 14, up: 1.5 });
   if (e.burn > 0) burst(e.pos.x, y, e.pos.z, 20, { add: true, sp: 3, life: 0.6, s0: 0.9, s1: 0.2, col: [4, 1.6, 0.3], lift: 2 });
@@ -1114,7 +1174,7 @@ function updateEnemies(dt) {
   lv.flowT -= dt; if (lv.flowT <= 0) { updateFlow(); lv.flowT = 0.3; }
   for (const e of lv.enemies) {
     e.t += dt;
-    if (e.dead) { e.deadT += dt; const k = Math.min(1, e.deadT / 0.5); e.g.scale.setScalar((e.T.scale || 1) * (1 - k * 0.9)); e.g.rotation.z = k * 1.2; if (e.T.fly) e.pos.y = Math.max(0.2, e.pos.y - dt * 4); if (e.deadT > 0.5 && e.g.parent) scene.remove(e.g); continue; }
+    if (e.dead) { e.deadT += dt; const k = Math.min(1, e.deadT / 0.55), ease = k * k * (3 - 2 * k); e.g.rotation.x = -ease * 1.5; e.pos.y = ease * 0.18 * (e.T.scale || 1); if (e.blob) e.blob.material = blobMat; if (e.deadT > 25 && e.g.parent) { scene.remove(e.g); scene.remove(e.blob); } continue; }
     // efectos
     if (e.flashT > 0) { e.flashT -= dt; const on = e.flashT > 0; e.mats.forEach(m => { m.emissive.setHex(on ? 0xffffff : 0); m.emissiveIntensity = on ? 0.8 : 1; }); }
     if (e.burn > 0) { e.burn -= dt; e.hp -= 13 * PLAYER_ATK * dt; if (Math.random() < dt * 30) fire.spawn(e.pos.x + rand(-e.r, e.r), (e.T.fly ? e.pos.y : 0) + rand(0.2, e.h), e.pos.z + rand(-e.r, e.r), 0, rand(1.5, 3), 0, 0.5, 0.7, 0.1, 4, 1.5, 0.3); if (e.hp <= 0) { killEnemy(e); continue; } }
@@ -1147,6 +1207,8 @@ function updateEnemies(dt) {
     if (e.T.fly) e.pos.y = e.T.fly + Math.sin(e.t * 3) * 0.25 + (e.type === 'murcielago' ? 0 : 0);
     animEnemy(e, dt, moving);
   }
+  for (const e of lv.enemies) if (e.blob && !e.dead) e.blob.position.set(e.pos.x, 0.02, e.pos.z);
+  for (const d of lv.decals) if (d.userData.grow < 1) { d.userData.grow = Math.min(1, d.userData.grow + dt * 0.5); d.scale.setScalar(d.userData.size * Math.sqrt(d.userData.grow)); }
   // separación
   const es = lv.enemies; for (let i = 0; i < es.length; i++) { const a = es[i]; if (a.dead) continue; for (let j = i + 1; j < es.length; j++) { const b = es[j]; if (b.dead) continue; const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz), m = a.r + b.r; if (d < m && d > 1e-4) { const push = (m - d) / 2, nx = dx / d, nz2 = dz / d; const wa = a.T.boss ? 0.1 : 1, wb = b.T.boss ? 0.1 : 1; a.pos.x -= nx * push * wa; a.pos.z -= nz2 * push * wa; b.pos.x += nx * push * wb; b.pos.z += nz2 * push * wb; collide(a.pos, a.r); collide(b.pos, b.r); } } }
   // empuje jugador-enemigo
@@ -1462,7 +1524,7 @@ function loadoutFor(idx, fresh) {
 }
 let levelStartLoadout = null;
 function startLevel(idx, fresh = false) {
-  auInit();
+  auInit(); preloadVoices();
   if (fresh || !levelStartLoadout || levelStartLoadout.idx !== idx) loadoutFor(idx, fresh || !player.has[1] && idx > 0);
   levelStartLoadout = { idx, has: [...player.has], oil: player.oil, saus: player.saus, w: player.w };
   player.nextW = -1; player.switchT = 0; player.atkT = 0; player.cd = 0; vms.forEach((v, i) => v.visible = i === player.w);
@@ -1487,7 +1549,7 @@ function revive() {
   const c = lv.checkpoint; if (!c) return restartLevel();
   player.pos.set(c.x, 0, c.z); player.yaw = c.yaw; player.pitch = 0; player.vel.set(0, 0, 0); player.hp = 100; player.lastHit = lv.time;
   if (player.has[1]) player.oil = Math.max(player.oil, 120); if (player.has[2]) player.saus = Math.max(player.saus, 10);
-  for (const e of lv.enemies) if (!e.dead && !e.T.boss && e.pos.distanceTo(player.pos) < 14) { e.dead = true; e.deadT = 0.5; if (e.g.parent) scene.remove(e.g); }
+  for (const e of lv.enemies) if (!e.dead && !e.T.boss && e.pos.distanceTo(player.pos) < 14) { e.dead = true; e.deadT = 30; if (e.g.parent) scene.remove(e.g); if (e.blob) scene.remove(e.blob); }
   lv.projs.forEach(p => scene.remove(p.m)); lv.projs.length = 0; lv.oils.length = 0;
   state = 'playing'; show(null); setPlayingUI(true); last = performance.now(); bossMusic = true; lastHud = '';
   quip('pla', '¡Aún no he terminado contigo! ¡Santiago!', 2.5, true);
