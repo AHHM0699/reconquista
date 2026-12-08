@@ -5,3 +5,5 @@ Shooter 3D en el navegador (Three.js): reinos cristianos contra los ejércitos m
 Jugar: https://ahhm0699.github.io/reconquista/
 
 Controles: mando Bluetooth, pantalla táctil o teclado + mouse.
+
+Texturas de escenario: Poly Haven (polyhaven.com), licencia CC0.

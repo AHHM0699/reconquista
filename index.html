@@ -210,7 +210,6 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // =================== UTILIDADES ===================
@@ -339,9 +338,9 @@ const LEVELS = [
 //MAPS_END
 
 const THEMES = {
-  cave:   { wall: ['rock', [104, 90, 76], [58, 50, 44], 11], floor: ['rock', [78, 70, 60], [44, 48, 36], 23], ceil: ['rock', [55, 50, 45], [28, 26, 24], 37], fog: 0x1c140e, fogN: 12, fogF: 62, hemi: [0xb8c0cc, 0x4a3420, 1.8], wallH: 4.6, sky: false, torchP: 0.42, ambient: 0x5a4632, exp: 1.5 },
-  field:  { wall: ['wood', [128, 90, 54], [72, 48, 28], 41], floor: ['dirt', [104, 86, 54], [62, 74, 38], 53], ceil: null, fog: 0x5a3a48, fogN: 25, fogF: 110, hemi: [0xffc8a0, 0x403020, 0.9], wallH: 3.4, sky: true, torchP: 0.08, ambient: 0x3a2a28 },
-  castle: { wall: ['bricks', [176, 104, 66], [112, 62, 40], 61], floor: ['flag', [170, 146, 108], [110, 88, 64], 71], ceil: ['wood', [92, 58, 34], [44, 28, 16], 83], fog: 0x1c0f08, fogN: 8, fogF: 55, hemi: [0xffc89a, 0x30180c, 0.55], wallH: 5.6, sky: false, torchP: 0.2, ambient: 0x2c1a10 }
+  cave:   { wall: ['rock', [104, 90, 76], [58, 50, 44], 11, 'cliff_side'], floor: ['rock', [78, 70, 60], [44, 48, 36], 23, 'rock_ground'], ceil: ['rock', [55, 50, 45], [28, 26, 24], 37, 'rock_wall_04'], fog: 0x1c140e, fogN: 12, fogF: 62, hemi: [0xb8c0cc, 0x4a3420, 1.8], wallH: 4.6, sky: false, torchP: 0.42, ambient: 0x5a4632, exp: 1.5 },
+  field:  { wall: ['wood', [128, 90, 54], [72, 48, 28], 41, 'weathered_brown_planks'], floor: ['dirt', [104, 86, 54], [62, 74, 38], 53, 'dry_ground_01'], ceil: null, fog: 0x5a3a48, fogN: 25, fogF: 110, hemi: [0xffc8a0, 0x403020, 0.9], wallH: 3.4, sky: true, torchP: 0.08, ambient: 0x3a2a28 },
+  castle: { wall: ['bricks', [176, 104, 66], [112, 62, 40], 61, 'medieval_red_brick'], floor: ['flag', [170, 146, 108], [110, 88, 64], 71, 'monastery_stone_floor'], ceil: ['wood', [92, 58, 34], [44, 28, 16], 83, 'dark_wooden_planks'], fog: 0x1c0f08, fogN: 8, fogF: 55, hemi: [0xffc89a, 0x30180c, 0.55], wallH: 5.6, sky: false, torchP: 0.2, ambient: 0x2c1a10 }
 };
 
 // =================== TEXTURAS PROCEDURALES ===================
@@ -369,10 +368,10 @@ function makeVoronoi(r, n) {
   };
 }
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const texCache = {};
+const texCache = {}; const texLoader = new THREE.TextureLoader();
 function genTexture(kind, A, B, seed) {
   const key = kind + A + B + seed + settings.quality; if (texCache[key]) return texCache[key];
-  const S = settings.quality === 'alta' ? 512 : 256, r = rng(seed), N = [4, 8, 16, 32, 64].map(n => makeNoise(r, n));
+  const S = 256, r = rng(seed), N = [4, 8, 16, 32, 64].map(n => makeNoise(r, n));
   const fbm = (u, v) => { let s = 0, a = 0.5; for (const nz of N) { s += nz(u, v) * a; a *= 0.5; } return s / 0.97; };
   const V = makeVoronoi(r, kind === 'rock' ? 5 : 4), V2 = makeVoronoi(r, 16);
   const H = new Float32Array(S * S), img = new ImageData(S, S), C = img.data;
@@ -453,9 +452,8 @@ function applyQuality() {
     composer.setPixelRatio(pr); composer.setSize(innerWidth, innerHeight);
     composer.addPass(new RenderPass(scene, camera));
     bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.6, 0.5, 0.85);
-    if (settings.quality === 'alta') { try { const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.blendIntensity = 0.9; ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 2, scale: 1.2 }); composer.addPass(ao); } catch (e) { console.warn('GTAO', e); } }
-    composer.addPass(bloom); composer.addPass(new OutputPass());
-    try { const sm = new SMAAPass(innerWidth * pr, innerHeight * pr); composer.addPass(sm); } catch (e) { console.warn('SMAA', e); }
+        composer.addPass(bloom); composer.addPass(new OutputPass());
+    if (settings.quality === 'alta') { try { composer.addPass(new SMAAPass(innerWidth * pr, innerHeight * pr)); } catch (e) { console.warn('SMAA', e); } }
   }
   torchLights.forEach((l, i) => l.visible = i < q.lights);
   scene.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true); } });
@@ -836,7 +834,10 @@ function buildLevel(idx) {
     for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, rr = rand(120, 150); const m = mesh(G.cone, mtM, cx + Math.cos(a) * rr, 0, cz + Math.sin(a) * rr, group, rand(18, 34), rand(25, 55), rand(18, 34)); m.position.y = m.scale.y / 2 - 2; m.castShadow = false; }
   }
   // Materiales
-  const mkMat = (spec, rx, ry) => { const t = genTexture(spec[0], spec[1], spec[2], spec[3]); const map = t.map.clone(), nm = t.nmap.clone(), rm = t.rmap.clone(); map.needsUpdate = nm.needsUpdate = rm.needsUpdate = true; map.repeat.set(rx, ry); nm.repeat.set(rx, ry); rm.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({ map, normalMap: nm, roughnessMap: rm, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 1, metalness: 0 }); };
+  const mkMat = (spec, rx, ry) => { const t = genTexture(spec[0], spec[1], spec[2], spec[3]); const map = t.map.clone(), nm = t.nmap.clone(), rm = t.rmap.clone(); map.needsUpdate = nm.needsUpdate = rm.needsUpdate = true; map.repeat.set(rx, ry); nm.repeat.set(rx, ry); rm.repeat.set(rx, ry); const mat = new THREE.MeshStandardMaterial({ map, normalMap: nm, roughnessMap: rm, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 1, metalness: 0 });
+    if (spec[4]) { const ps = 2, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()); const ld = (k, cb) => texLoader.load(`tex/${spec[4]}_${k}.jpg`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx * ps, ry * ps); t.anisotropy = aniso; if (k === 'col') t.colorSpace = THREE.SRGBColorSpace; cb(t); mat.needsUpdate = true; });
+      ld('col', t => mat.map = t); ld('nor', t => { mat.normalMap = t; mat.normalScale.set(1, 1); }); ld('rou', t => mat.roughnessMap = t); }
+    return mat; };
   const H = T.wallH, wallMat = mkMat(T.wall, 1, H / CELL);
   // Paredes (solo las visibles)
   const wallCells = [];
@@ -926,7 +927,7 @@ const bloodTexs = [0, 1, 2].map(k => canvasTex(128, 128, (g) => { const r = rng(
 const bloodMats = bloodTexs.map(t => new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.15, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2 }));
 function bloodDecal(x, z, size, grow = false) {
   if (!lv || blocked(x, z)) return; const m = new THREE.Mesh(G.decal, bloodMats[Math.floor(Math.random() * 3)]); m.rotation.set(-Math.PI / 2, 0, Math.random() * 6.28); m.position.set(x, 0.015 + (lv.decals.length % 20) * 0.0004, z);
-  m.scale.setScalar(grow ? 0.1 : size); m.userData = { size, grow: grow ? 0 : 1 }; scene.add(m); lv.decals.push(m); if (lv.decals.length > 70) scene.remove(lv.decals.shift());
+  m.scale.setScalar(grow ? 0.1 : size); m.userData = { size, grow: grow ? 0 : 1 }; scene.add(m); lv.decals.push(m); if (lv.decals.length > 40) scene.remove(lv.decals.shift());
 }
 function spawnEnemy(type, x, z, diff = 1) {
   const T = ETYPES[type], built = T.mk(), sc = T.scale || 1;
@@ -1141,7 +1142,7 @@ function hurtEnemy(e, dmg, knock) {
   if (e.hp <= 0) killEnemy(e);
 }
 function killEnemy(e) {
-  e.dead = true; e.deadT = 0; lv.kills++; bloodDecal(e.pos.x - Math.sin(e.g.rotation.y) * 0.8 * (e.T.scale || 1), e.pos.z - Math.cos(e.g.rotation.y) * 0.8 * (e.T.scale || 1), 1.6 * (e.T.scale || 1), true); lv.corpses.push(e); if (lv.corpses.length > 22) { const c = lv.corpses.shift(); scene.remove(c.g); scene.remove(c.blob); } registerKill(); SFX.die(e.pos); if (!e.T.boss && Math.random() < 0.7) quip('pla', pick(Math.random() < 0.25 ? (player.w === 1 ? QUIPS.oil : player.w === 2 ? QUIPS.saus : QUIPS.bone) : QUIPS.kill));
+  e.dead = true; e.deadT = 0; lv.kills++; bloodDecal(e.pos.x - Math.sin(e.g.rotation.y) * 0.8 * (e.T.scale || 1), e.pos.z - Math.cos(e.g.rotation.y) * 0.8 * (e.T.scale || 1), 1.6 * (e.T.scale || 1), true); lv.corpses.push(e); if (lv.corpses.length > 8) { const c = lv.corpses.shift(); scene.remove(c.g); scene.remove(c.blob); } registerKill(); SFX.die(e.pos); if (!e.T.boss && Math.random() < 0.7) quip('pla', pick(Math.random() < 0.25 ? (player.w === 1 ? QUIPS.oil : player.w === 2 ? QUIPS.saus : QUIPS.bone) : QUIPS.kill));
   const y = (e.T.fly ? e.pos.y : 0) + e.h * 0.5, col = [0.5, 0.06, 0.05];
   burst(e.pos.x, y, e.pos.z, e.T.boss ? 120 : 34, { add: false, sp: e.T.boss ? 10 : 6, life: 1.4, s0: e.T.boss ? 0.5 : 0.28, s1: 0.15, col, grav: 14, up: 1.5 });
   if (e.burn > 0) burst(e.pos.x, y, e.pos.z, 20, { add: true, sp: 3, life: 0.6, s0: 0.9, s1: 0.2, col: [4, 1.6, 0.3], lift: 2 });
@@ -1174,7 +1175,7 @@ function updateEnemies(dt) {
   lv.flowT -= dt; if (lv.flowT <= 0) { updateFlow(); lv.flowT = 0.3; }
   for (const e of lv.enemies) {
     e.t += dt;
-    if (e.dead) { e.deadT += dt; const k = Math.min(1, e.deadT / 0.55), ease = k * k * (3 - 2 * k); e.g.rotation.x = -ease * 1.5; e.pos.y = ease * 0.18 * (e.T.scale || 1); if (e.blob) e.blob.material = blobMat; if (e.deadT > 25 && e.g.parent) { scene.remove(e.g); scene.remove(e.blob); } continue; }
+    if (e.dead) { e.deadT += dt; const k = Math.min(1, e.deadT / 0.55), ease = k * k * (3 - 2 * k); e.g.rotation.x = -ease * 1.5; e.pos.y = ease * 0.18 * (e.T.scale || 1); if (e.blob) e.blob.material = blobMat; if (e.deadT > 12 && e.g.parent) { scene.remove(e.g); scene.remove(e.blob); } continue; }
     // efectos
     if (e.flashT > 0) { e.flashT -= dt; const on = e.flashT > 0; e.mats.forEach(m => { m.emissive.setHex(on ? 0xffffff : 0); m.emissiveIntensity = on ? 0.8 : 1; }); }
     if (e.burn > 0) { e.burn -= dt; e.hp -= 13 * PLAYER_ATK * dt; if (Math.random() < dt * 30) fire.spawn(e.pos.x + rand(-e.r, e.r), (e.T.fly ? e.pos.y : 0) + rand(0.2, e.h), e.pos.z + rand(-e.r, e.r), 0, rand(1.5, 3), 0, 0.5, 0.7, 0.1, 4, 1.5, 0.3); if (e.hp <= 0) { killEnemy(e); continue; } }
