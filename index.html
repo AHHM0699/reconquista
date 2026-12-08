@@ -165,7 +165,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
     <div><h3>🍖 Arsenal</h3><p><b>1 · Hueso de Jamón:</b> golpe cuerpo a cuerpo, infinito</p><p><b>2 · Aceite de Bacon:</b> chorro hirviendo que quema</p><p><b>3 · Salchichas Explosivas:</b> rebotan y revientan en área</p></div>
   </div>
   <div class="ctl" style="grid-template-columns:1fr"><div><h3>🎵 Créditos</h3>
-<p><b>Música</b> (Wikimedia Commons): «La Farruca», «Soleares», «Sevillanas» y «Peteneras» por El Mochuelo (CC BY-SA 4.0) · «Asturias» de Albéniz por David Hernando Vitores (CC BY-SA 4.0) · «Recuerdos de la Alhambra» de Tárrega por Carlo Alberto Boni (CC BY-SA 3.0) · Granados, Danza española n.º 5 por Sharon Isbin y «Arabesca», Albéniz «Leyenda» (Musopen, dominio público) · «Flamenco sample» por FranciscoKeep DJ Producciones (CC BY 3.0) · «Flamenco» por JCZA (CC BY-SA 3.0) · «Flamenco road» por Michael Laucke (CC0).</p>
+<p><b>Música</b> (Free Music Archive): «Shadow Flamenco» por Soularflair (CC BY 4.0) · disco «Granada Doaba» por Gnawledge: «La Lengua del Río», «Qanun Al-Tarab», «La Senda del Abuelo», «Menudo Jaleo», «Flamencología», «No Te Rebeles (Seguiriya)», «Yerbaguena», «Juxtapotente», «Perro Cruzado», «Nunca Fui a Granada» (CC BY-NC-SA 4.0) · «Flamenco Fire With Driving Palmas» y «Fire and String With Warm Minor Intensity» por Alex Morgan (CC BY 4.0). Volumen igualado y recodificado en AAC.</p>
 <p><b>Texturas y modelos 3D</b>: Poly Haven (CC0). <b>Voces</b>: síntesis de voz de macOS.</p></div></div>
   <button id="bCtlBack">VOLVER</button>
 </div>
@@ -296,7 +296,7 @@ const LEVELS = [
    "murcielago",
    "arquero"
   ],
-  "music": "asturias"
+  "music": "shadow"
  },
  {
   "name": "II · CLAVIJO (844)",
@@ -333,7 +333,7 @@ const LEVELS = [
    "#..C..........E.........C..#",
    "############################"
   ],
-  "music": "francisco"
+  "music": "lengua"
  },
  {
   "name": "III · SIMANCAS (939)",
@@ -374,7 +374,7 @@ const LEVELS = [
    "#.......e..........E.........#",
    "##############################"
   ],
-  "music": "danza5"
+  "music": "qanun"
  },
  {
   "name": "IV · TOLEDO (1085)",
@@ -407,7 +407,7 @@ const LEVELS = [
    "#......#.........#....E......#",
    "##############################"
   ],
-  "music": "soleares"
+  "music": "senda"
  },
  {
   "name": "V · SAGRAJAS (1086)",
@@ -443,7 +443,7 @@ const LEVELS = [
    "#.......e.....................h..#",
    "##################################"
   ],
-  "music": "jcza"
+  "music": "firestring"
  },
  {
   "name": "VI · VALENCIA (1094)",
@@ -482,7 +482,7 @@ const LEVELS = [
    "#.............E..............#",
    "##############################"
   ],
-  "music": "farruca"
+  "music": "jaleo"
  },
  {
   "name": "VII · ALMERÍA (1147)",
@@ -522,7 +522,7 @@ const LEVELS = [
    "#...a........E.........e..h..#",
    "##############################"
   ],
-  "music": "arabesca"
+  "music": "flamencologia"
  },
  {
   "name": "VIII · LAS NAVAS DE TOLOSA (1212)",
@@ -566,7 +566,7 @@ const LEVELS = [
    "arquero",
    "brujo"
   ],
-  "music": "leyenda"
+  "music": "rebeles"
  },
  {
   "name": "IX · CÓRDOBA (1236)",
@@ -606,7 +606,7 @@ const LEVELS = [
    "#.......e..........E.....e...#",
    "##############################"
   ],
-  "music": "peteneras"
+  "music": "yerbaguena"
  },
  {
   "name": "X · SEVILLA (1248)",
@@ -638,7 +638,7 @@ const LEVELS = [
    "#.....~~~~~~~~~~~~~~~~~~~~..E..#",
    "################################"
   ],
-  "music": "sevillanas"
+  "music": "juxta"
  },
  {
   "name": "XI · EL SALADO (1340)",
@@ -677,7 +677,7 @@ const LEVELS = [
    "#.............E..............#",
    "##############################"
   ],
-  "music": "road"
+  "music": "perro"
  },
  {
   "name": "XII · GRANADA (1492)",
@@ -719,7 +719,7 @@ const LEVELS = [
    "brujo",
    "brujo"
   ],
-  "music": "recuerdos"
+  "music": "nuncagranada"
  }
 ];
 //MAPS_END
@@ -1005,8 +1005,8 @@ let musicT = null, bossMusic = false;
 const MUSIC = { els: [], gains: [], cur: -1, name: '', unlocked: false };
 const TRACK_GAIN = {};
 function musicFor() {
-  if (!lv || state === 'title' || state === 'story' || state === 'boot') return 'asturias';
-  const L = LEVELS[levelIdx]; if (bossMusic) return L.bossTrack || 'jcza'; return L.music || 'asturias';
+  if (!lv || state === 'title' || state === 'story' || state === 'boot') return 'shadow';
+  const L = LEVELS[levelIdx]; if (bossMusic) return L.bossTrack || 'palmas'; return L.music || 'shadow';
 }
 function startMusic() {
   const C = AU.ctx;

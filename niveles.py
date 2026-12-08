@@ -209,7 +209,7 @@ LV = [
        "##############################"]),
  dict(key='granada', copy=2, mode='combate', cry='¡Por los Reyes Católicos! ¡Granada será cristiana!', waves=['esqueleto', 'murcielago', 'arquero', 'brujo', 'brujo']),
 ]
-MUSICA = ['asturias', 'francisco', 'danza5', 'soleares', 'jcza', 'farruca', 'arabesca', 'leyenda', 'peteneras', 'sevillanas', 'road', 'recuerdos']
+MUSICA = ['shadow', 'lengua', 'qanun', 'senda', 'firestring', 'jaleo', 'flamencologia', 'rebeles', 'yerbaguena', 'juxta', 'perro', 'nuncagranada']
 ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
 
 def check(L):
