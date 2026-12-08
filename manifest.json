@@ -1,1 +1,1 @@
-{"name":"La Reconquista","short_name":"Reconquista","start_url":"./","display":"fullscreen","orientation":"landscape","background_color":"#140c07","theme_color":"#140c07","icons":[{"src":"icono.png","sizes":"512x512","type":"image/png"}]}
+{"name": "La Reconquista", "short_name": "Reconquista", "start_url": "./", "display": "fullscreen", "orientation": "any", "background_color": "#140c07", "theme_color": "#140c07", "icons": [{"src": "icono.png", "sizes": "512x512", "type": "image/png"}]}

@@ -91,6 +91,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
 .ctl div{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:12px}
 .ctl h3{margin:0 0 6px;color:var(--oro);font-size:15px}
 .ctl p{margin:3px 0;font-family:Georgia,serif}
+#iosTip{font-family:Georgia,serif;font-size:13px;color:#e9cfa1;margin-top:10px;max-width:420px}
 #rotate{position:fixed;inset:0;background:#0b0603;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:20px;z-index:50;text-align:center;padding:30px}
 #rotate .ph{font-size:64px;animation:rot 1.6s ease-in-out infinite}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
@@ -105,6 +106,18 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
 #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--borde);padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:40}
 .hint{font-size:12px;color:#c9a874;margin-top:14px;font-family:Georgia,serif}
 @media (max-height:500px){#bottom{transform:translateX(-50%) scale(.82);transform-origin:bottom center}.logo{font-size:clamp(24px,5.5vw,48px)}.sub{margin:6px auto 10px}button{padding:7px 20px}.btns{gap:6px}}
+@media (orientation:portrait){
+#obj{top:calc(max(8px,env(safe-area-inset-top)) + 26px);font-size:12px;max-width:94vw}
+#map{top:calc(max(10px,env(safe-area-inset-top)) + 70px);width:112px;height:112px}
+#bottom{top:calc(max(10px,env(safe-area-inset-top)) + 70px);bottom:auto;left:auto;right:max(8px,env(safe-area-inset-right));transform:scale(.72);transform-origin:top right}
+#tPause{top:calc(max(10px,env(safe-area-inset-top)) + 136px)}
+#bossbar{top:calc(max(10px,env(safe-area-inset-top)) + 192px);width:80vw}
+#quip{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 200px);max-width:92vw;font-size:14px}
+#msg{top:40%}
+#tFire{bottom:max(60px,calc(env(safe-area-inset-bottom) + 30px))}
+#tWeap{bottom:max(64px,calc(env(safe-area-inset-bottom) + 34px))}
+#tJump{bottom:max(170px,calc(env(safe-area-inset-bottom) + 140px))}
+}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -145,6 +158,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
     <button id="bCont" class="hidden">▶ CONTINUAR</button>
     <button id="bSel">📜 CAPÍTULOS</button>
     <button id="bShare" class="wpp">📲 COMPARTIR POR WHATSAPP</button>
+    <div id="iosTip" class="hidden">📲 <b>Pantalla completa en iPhone:</b> toca <b>Compartir</b> (□↑) → <b>Agregar a inicio</b>, y abre el juego desde ese ícono. Se juega sin barras de Safari, en vertical u horizontal.</div>
     <div class="btnrow">
       <button class="sec" id="bCtl">🎮 Controles</button>
       <button class="sec" id="bQual">Gráficos: Media</button>
@@ -160,7 +174,7 @@ button.focus{outline:3px solid #fff;outline-offset:3px}
   <h2 class="logo" style="font-size:clamp(22px,4vw,40px)">CONTROLES</h2>
   <div class="ctl">
     <div><h3>🎮 Control</h3><p>Stick izq.: moverse</p><p>Stick der.: mirar</p><p>RT / R2: atacar · A: saltar</p><p>LB · RB · Y · cruceta: cambiar arma</p><p>Start: pausa · Select/View: mapa</p></div>
-    <div><h3>📱 Celular</h3><p>Lado izquierdo: joystick para caminar</p><p>Lado derecho: desliza para mirar</p><p>🔥: atacar (deslízalo para apuntar)</p><p>🔄: cambiar arma · ⤒: saltar</p><p>Toca el mapa para agrandarlo</p><p>Gira el celular en horizontal</p></div>
+    <div><h3>📱 Celular</h3><p>Lado izquierdo: joystick para caminar</p><p>Lado derecho: desliza para mirar</p><p>🔥: atacar (deslízalo para apuntar)</p><p>🔄: cambiar arma · ⤒: saltar</p><p>Toca el mapa para agrandarlo</p><p>Se juega en vertical u horizontal</p></div>
     <div><h3>⌨️ Teclado</h3><p>WASD: moverse · Mouse: mirar</p><p>Clic o F: atacar · Espacio: saltar</p><p>1 2 3 / rueda: cambiar arma</p><p>M: mapa · Esc: pausa</p></div>
     <div><h3>🍖 Arsenal</h3><p><b>1 · Hueso de Jamón:</b> golpe cuerpo a cuerpo, infinito</p><p><b>2 · Aceite de Bacon:</b> chorro hirviendo que quema</p><p><b>3 · Salchichas Explosivas:</b> rebotan y revientan en área</p></div>
   </div>
@@ -230,7 +244,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // =================== UTILIDADES ===================
 const $ = id => document.getElementById(id);
 const QS = new URLSearchParams(location.search);
-const isTouch = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+// ---- Evitar el zoom de Safari (doble toque / pellizco) y deshacerlo si ya ocurrió
+const VP = document.querySelector('meta[name=viewport]'), VPC = VP.content;
+function fixZoom() { if (window.visualViewport && visualViewport.scale > 1.01) { VP.content = VPC + ',minimum-scale=1'; requestAnimationFrame(() => { VP.content = VPC; }); } }
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => { const now = performance.now(); if (now - lastTouchEnd < 380 && !e.target.closest('input,textarea')) e.preventDefault(); lastTouchEnd = now; }, { passive: false });
+document.addEventListener('touchstart', e => { if (e.touches.length > 1 && !e.target.closest('#touch')) e.preventDefault(); }, { passive: false });
+['gesturestart', 'gesturechange', 'dblclick'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+window.visualViewport?.addEventListener('resize', fixZoom);
+const isTouch = QS.has('tactil') || matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
 const store = {
   get(k, d) { try { const v = localStorage.getItem('rds_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('rds_' + k, JSON.stringify(v)); } catch (e) {} }
@@ -878,8 +900,9 @@ function applyQuality() {
   scene.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true); } });
   particleScale();
 }
+function fitFov() { const a = innerWidth / innerHeight; camera.fov = a >= 1 ? 74 : Math.min(100, 2 * Math.atan(Math.tan(37 * Math.PI / 180) * 1.25 / a) * 180 / Math.PI); }
 function onResize() {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  camera.aspect = innerWidth / innerHeight; fitFov(); camera.updateProjectionMatrix(); fixZoom();
   renderer.setSize(innerWidth, innerHeight, false); if (composer) composer.setSize(innerWidth, innerHeight);
   particleScale(); checkRotate();
 }
@@ -2136,7 +2159,7 @@ const SCREENS = ['sTitle', 'sCtl', 'sSel', 'sStory', 'sPause', 'sDead', 'sDone',
 const MODE_NAME = { combate: 'Combate y jefe', supervivencia: 'Supervivencia', sigilo: 'Sigilo', llaves: 'Llaves y portones', carrera: 'Contrarreloj', palancas: 'Acertijo de palancas', plataformas: 'Saltos y balsas' };
 function show(id) { SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id)); document.querySelectorAll('button.focus').forEach(b => b.classList.remove('focus')); if (id && (lastInput === 'pad' || pad.connected)) setTimeout(() => moveFocus(0), 30); }
 function setPlayingUI(on) { vmRoot.visible = on || state === 'paused'; $('hud').classList.toggle('hidden', !on); $('touch').classList.toggle('hidden', !(on && isTouch)); checkRotate(); }
-function checkRotate() { $('rotate').classList.toggle('hidden', !(isTouch && state === 'playing' && innerHeight > innerWidth)); }
+function checkRotate() { $('rotate').classList.add('hidden'); }
 function goTitle() {
   state = 'title'; setPlayingUI(false); show('sTitle'); bossMusic = false;
   if (document.pointerLockElement) document.exitPointerLock();
@@ -2167,7 +2190,7 @@ function startLevel(idx, fresh = false) {
   state = 'playing'; show(null); setPlayingUI(true); hudDirty = true; lastHud = '';
   $('lvname').textContent = LEVELS[idx].name; $('bossbar').classList.add('hidden'); bossMusic = false;
   toastMsg(LEVELS[idx].title, 3); quipCD = 0; setTimeout(() => { if (state === 'playing') quip('pla', LEVELS[idx].cry, 3, true); }, 2500);
-  if (isTouch) { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) {} }
+  if (isTouch) { try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});  } catch (e) {} }
   else if (lastInput === 'mouse') canvas.requestPointerLock?.();
 }
 function restartLevel() { const L = levelStartLoadout; if (L) { player.has = [...L.has]; player.oil = L.oil; player.saus = L.saus; player.w = L.w; } player.hp = 100; startLevel(levelIdx); }
@@ -2233,7 +2256,9 @@ $('bMenu').onclick = $('bMenu2').onclick = $('bMenu3').onclick = goTitle;
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); AU.ctx?.suspend(); } else if (AU.ctx && state !== 'boot') AU.ctx.resume(); });
 
 // =================== INICIO ===================
-updateOptBtns();
+updateOptBtns(); fitFov(); camera.updateProjectionMatrix();
+if (QS.has('medir')) setTimeout(() => { const W = innerWidth, o = []; document.querySelectorAll('body *').forEach(el => { const r = el.getBoundingClientRect(); if (r.width && (r.right > W + 1 || r.left < -1) && getComputedStyle(el).display !== 'none') o.push((el.id || el.tagName) + ':' + Math.round(r.left) + '-' + Math.round(r.right)); }); console.log('MEDIR', W, document.documentElement.scrollWidth, o.slice(0, 15).join(' ')); }, 3000);
+if (/iP(hone|od|ad)|Macintosh/.test(navigator.userAgent) && isTouch && !navigator.standalone && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) $('iosTip').classList.remove('hidden');
 await Promise.all([loadModels(), preloadLevelTex(0)]);
 buildLevel(0); lv.dirty = false;
 goTitle();
